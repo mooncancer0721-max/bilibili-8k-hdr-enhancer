@@ -1979,10 +1979,16 @@
     if (STATE.panel) return;
 
     const panel = document.createElement('div');
+    let panelIconUrl = '';
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
+        panelIconUrl = chrome.runtime.getURL('icons/icon48.png');
+      }
+    } catch (_) {}
     panel.className = 'bilibili-8k-hdr-panel';
     panel.innerHTML = `
       <div class="panel-header">
-        <span class="panel-title">🎬 8K HDR 画质增强</span>
+        <span class="panel-title">${panelIconUrl ? `<img class="panel-icon" src="${panelIconUrl}" alt="">` : ''}<span>8K HDR 画质增强</span></span>
         <button class="panel-toggle" title="折叠">—</button>
       </div>
       <div class="panel-body">

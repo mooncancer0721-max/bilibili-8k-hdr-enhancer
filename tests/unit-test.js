@@ -805,7 +805,7 @@ const VERSION = 7;
       assert.ok(!hosts.includes('https://translate.googleapis.com/*'), 'host_permissions 不应包含未使用的 translate.googleapis.com');
       assert.ok(!hosts.includes('http://127.0.0.1:8091/*'), 'host_permissions 不应包含未使用的 127.0.0.1:8091');
       const warRes = (m.web_accessible_resources || []).reduce((a, r) => a.concat(r.resources || []), []);
-      assert.deepStrictEqual(warRes, ['dl/weights/*'], 'web_accessible_resources 应仅暴露 dl/weights/*');
+      assert.deepStrictEqual(warRes, ['dl/weights/*', 'icons/icon48.png'], 'web_accessible_resources 应仅暴露 dl/weights/* 与 icons/icon48.png');
       assert.ok(!fs.existsSync(path.join(pluginDir, 'subtitle-dual.js')), '孤立文件 subtitle-dual.js 应已删除');
     });
 

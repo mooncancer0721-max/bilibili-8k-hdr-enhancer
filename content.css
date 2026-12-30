@@ -73,13 +73,13 @@
   letter-spacing: -0.1px;
 }
 
-.bilibili-8k-hdr-panel .panel-title::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #0b57d0;
-  box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.22);
+.bilibili-8k-hdr-panel .panel-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .bilibili-8k-hdr-panel .panel-toggle {
