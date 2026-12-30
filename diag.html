@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>背景诊断</title>
+<style>
+  body{margin:0;padding:18px;background:#04061a;color:#cfe3ff;font:13px/1.6 system-ui,"Microsoft YaHei";}
+  h1{font-size:15px;margin:0 0 10px;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:1100px}
+  .cell{border:1px solid rgba(126,150,255,.25);border-radius:10px;overflow:hidden;background:#04061a}
+  .cell h2{margin:0;padding:6px 10px;font-size:12px;font-weight:600;color:#9fb6ff;background:rgba(20,26,60,.9)}
+  .demo{position:relative;height:170px;overflow:hidden}
+  .a::before{content:"";position:absolute;left:-10%;top:-20%;width:70%;height:120%;filter:blur(40px);
+    background:radial-gradient(circle,rgba(168,120,255,.95),rgba(168,120,255,0) 70%)}
+  .b{background:url("assets/blob-purple.png") center/70% no-repeat}
+  .c{background-image:radial-gradient(circle at 40% 40%,#a878ff 0%,rgba(168,120,255,.35) 45%,transparent 72%)}
+  .d{background:url("assets/blob-cyan.png") center/70% no-repeat}
+  .e{display:flex;align-items:center;justify-content:center;font-size:12px;color:#8fb0ff}
+  .f{background:#7ee2a8}
+  .k{position:absolute;right:8px;bottom:6px;font-size:11px;color:#9ae}
+  pre{max-width:1100px;white-space:pre-wrap;background:#0a1230;border:1px solid rgba(126,150,255,.2);border-radius:10px;padding:10px;margin-top:14px}
+</style></head><body>
+<h1>B站8K HDR 画质增强器 · 背景渲染诊断</h1>
+<div class="grid">
+  <div class="cell"><h2>A 伪元素 + blur(40px)</h2><div class="demo a"></div></div>
+  <div class="cell"><h2>B background-image（紫 PNG）</h2><div class="demo b"></div></div>
+  <div class="cell"><h2>C radial-gradient</h2><div class="demo c"></div></div>
+  <div class="cell"><h2>D 青色 PNG</h2><div class="demo d"></div></div>
+  <div class="cell"><h2>E 文字测试</h2><div class="demo e" id="etxt">能读到这行 = 页面正常加载</div></div>
+  <div class="cell"><h2>F 纯色 #7ee2a8</h2><div class="demo f"></div></div>
+</div>
+<pre id="out">检测中…</pre>
+<script src="diag.js"></script>
+</body></html>

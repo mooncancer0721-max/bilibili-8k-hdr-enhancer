@@ -1,0 +1,221 @@
+/**
+ * B站8K HDR画质增强器 - Popup逻辑
+ * 作者：斧乃木余接
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  // 版本号始终以 manifest 为唯一来源，避免页面徽标停留在旧版本
+  try {
+    const verEl = document.querySelector('.ver');
+    if (verEl && chrome.runtime && chrome.runtime.getManifest) verEl.textContent = 'v' + chrome.runtime.getManifest().version;
+  } catch (e) {}
+
+  const mainToggle = document.getElementById('main-toggle');
+  const renderRes = document.getElementById('render-res');
+  const sourceRes = document.getElementById('source-res');
+  const dvStatus = document.getElementById('dv-status');
+  const dlStatus = document.getElementById('dl-status');
+  const dvSwitch = document.getElementById('dv-switch');
+
+  // 安全发送消息（自动检查lastError）
+  function sendMessage(msg, callback) {
+    chrome.runtime.sendMessage(msg, (response) => {
+      if (chrome.runtime.lastError) {
+        // 静默处理，不抛出Unchecked错误
+        if (callback) callback(null);
+        return;
+      }
+      if (callback) callback(response);
+    });
+  }
+
+  // 渲染分辨率：长句（如「请打开B站视频页」）降级显示，别把状态条撑爆
+  function setRes(text) {
+    if (!renderRes) return;
+    renderRes.textContent = text;
+    renderRes.classList.toggle('msg', String(text).length > 6);
+  }
+
+  // 获取当前状态
+  function refreshStatus() {
+    sendMessage({ action: 'getStatus' }, (response) => {
+      if (!response || response.error) {
+        setRes('请打开B站视频页');
+        sourceRes.textContent = '--';
+        syncLive();
+        return;
+      }
+      mainToggle.checked = response.enabled;
+      syncLive();
+      renderDlStatus(response.dl);
+      if (response.isVideoPage === false) {
+        setRes('请打开B站视频页');
+        sourceRes.textContent = '--';
+      } else if (response.hasVideo === false) {
+        setRes('等待视频加载…');
+        sourceRes.textContent = response.params ? response.params.renderScale + 'x 超分' : '--';
+      } else {
+        setRes(response.resolution || '等待视频加载');
+        sourceRes.textContent = response.params ? response.params.renderScale + 'x 超分' : '--';
+      }
+    });
+  }
+
+  // AI 超分降噪状态：先说"能不能用"，再说"现在怎么跑"
+  function renderDlStatus(dl) {
+    if (!dlStatus) return;
+    if (!dl) {
+      dlStatus.textContent = '--';
+      dlStatus.style.color = '#747775';
+      return;
+    }
+    if (!dl.supported) {
+      dlStatus.textContent = '显卡不支持';
+      dlStatus.style.color = '#747775';
+      return;
+    }
+    if (!dl.ready) {
+      dlStatus.textContent = '权重未加载';
+      dlStatus.style.color = '#b06000';
+      return;
+    }
+    if (!dl.mode) {
+      dlStatus.textContent = '可用 · 未开启';
+      dlStatus.style.color = '#747775';
+      return;
+    }
+    const modeText = dl.mode === 2 ? '隔帧' : '每帧';
+    const res = dl.resolution ? ' · ' + dl.resolution : '';
+    dlStatus.textContent = modeText + res;
+    dlStatus.style.color = '#0b57d0';
+  }
+
+  // 状态条：总开关关闭时整条变灰，文案变「已关闭」
+  const liveEl = document.getElementById('live');
+  const liveText = document.getElementById('live-text');
+  function syncLive() {
+    if (!liveEl) return;
+    const on = mainToggle.checked;
+    liveEl.classList.toggle('off', !on);
+    if (liveText) liveText.textContent = on ? '增强中' : '已关闭';
+  }
+
+  // 预设说明：卡片里只留名字，选中后下面一行提示
+  const PRESET_DESC = {
+    repair: ['修复', '去块降噪 + 去色带，低码率片源首选'],
+    ai: ['AI 超分', '本地卷积网络逐帧补细节，需要 WebGL2 浮点纹理'],
+    hdr: ['HDR', '杜比风格色调映射 + 动态曝光'],
+    dolby: ['杜比视界', '真 PQ（ST.2084）管线，逐场景算峰值，SDR 片源也能用'],
+    cinema: ['影院', '电影感 HDR 色调，暗部更沉'],
+    balanced: ['均衡', '画质与性能平衡，日常挂机档'],
+    extreme: ['极致 8K', '4 倍超分 + 全增强，需要高性能显卡'],
+    off: ['关闭', '完全旁路，输出原始画质']
+  };
+
+  // 总开关
+  const openOptions = document.getElementById('open-options');
+  if (openOptions) {
+    openOptions.addEventListener('click', () => {
+      try { chrome.runtime.openOptionsPage(); } catch (e) { chrome.tabs.create({ url: chrome.runtime.getURL('options.html') }); }
+      window.close();
+    });
+  }
+
+  mainToggle.addEventListener('change', () => {
+    syncLive();
+    // 内容脚本监听的是 action:'toggle'（会翻转当前状态并回传新状态）
+    sendMessage({ action: 'toggle' }, (response) => {
+      if (response && response.enabled !== undefined) {
+        mainToggle.checked = response.enabled;
+      } else {
+        // 没有页面在跑（比如当前不在B站视频页）时请求失败，把开关拨回去
+        mainToggle.checked = !mainToggle.checked;
+      }
+      syncLive();
+    });
+  });
+
+  // 杜比视界片源状态
+  function refreshDvStatus() {
+    if (!dvStatus) return;
+    sendMessage({ action: 'dvStatus' }, (res) => {
+      if (!res) {
+        dvStatus.textContent = '--';
+        if (dvSwitch) dvSwitch.disabled = true;
+        return;
+      }
+      if (res.active) {
+        dvStatus.textContent = '已启用';
+        dvStatus.style.color = '#146c2e';
+      } else if (res.available) {
+        dvStatus.textContent = '有杜比视界版本';
+        dvStatus.style.color = '#b06000';
+      } else {
+        dvStatus.textContent = '无此片源';
+        dvStatus.style.color = '#747775';
+      }
+      if (dvSwitch) {
+        // 浏览器解不了 HEVC 时切过去只会黑屏，按钮直接禁掉
+        const usable = !!res.available && !res.active && res.canDecodeHevc !== false;
+        dvSwitch.disabled = !usable;
+        dvSwitch.textContent = res.active ? '已启用' : '切换';
+      }
+    });
+  }
+
+  // 一键切杜比视界
+  if (dvSwitch) {
+    dvSwitch.addEventListener('click', () => {
+      dvSwitch.disabled = true;
+      dvSwitch.textContent = '切换中…';
+      sendMessage({ action: 'dvSwitch' }, () => {
+        // 切换要 2.6 秒后才知道成没成功，等一会儿再刷新
+        setTimeout(refreshDvStatus, 3000);
+        setTimeout(refreshStatus, 3000);
+      });
+    });
+  }
+
+  // 预设按钮
+  document.querySelectorAll('.preset-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.preset;
+      sendMessage({ action: 'applyPreset', preset: preset }, () => {
+        setTimeout(refreshStatus, 300);
+      });
+      // 选中态 + 下方说明
+      document.querySelectorAll('.preset-card').forEach(b => b.classList.toggle('active', b === btn));
+      const desc = PRESET_DESC[preset];
+      const hint = document.getElementById('hintline');
+      if (desc && hint) hint.innerHTML = '<b>' + desc[0] + '</b> · ' + desc[1];
+    });
+  });
+
+  // Google Material ink ripple (respects prefers-reduced-motion)
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion) {
+    document.addEventListener('pointerdown', (e) => {
+      const host = e.target && e.target.closest ? e.target.closest('.preset-card, .mini, .main-btn') : null;
+      if (!host || host.disabled) return;
+      host.classList.add('md-ripple-host');
+      const rect = host.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const r = document.createElement('span');
+      r.className = 'md-ripple';
+      r.style.width = r.style.height = size + 'px';
+      r.style.left = (e.clientX - rect.left - size / 2) + 'px';
+      r.style.top = (e.clientY - rect.top - size / 2) + 'px';
+      host.appendChild(r);
+      r.addEventListener('animationend', () => r.remove(), { once: true });
+      setTimeout(() => { if (r.parentNode) r.remove(); }, 700);
+    });
+  }
+
+  // 初始刷新
+  refreshStatus();
+  refreshDvStatus();
+  syncLive();
+
+  // 定期刷新状态
+  setInterval(refreshStatus, 3000);
+});

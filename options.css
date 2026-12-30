@@ -1,0 +1,796 @@
+/* B站8K HDR 画质增强器 · 设置页 v2.0.2
+   Google Material Design 3 (#0B57D0 / #F0F4F9 / #C2E7FF) + ChromeOS 浅色毛玻璃 */
+
+:root {
+  --g-bg: #f0f4f9;
+  --g-surface: rgba(255, 255, 255, 0.72);
+  --g-surface-nav: rgba(240, 244, 249, 0.72);
+  --g-surface-container: rgba(233, 238, 246, 0.78);
+  --g-surface-high: rgba(248, 250, 253, 0.86);
+  --g-glass-rim: rgba(255, 255, 255, 0.90);
+  --g-ink: #1f1f1f;
+  --g-ink-2: #444746;
+  --g-ink-3: #747775;
+  --g-outline: rgba(116, 119, 117, 0.24);
+  --g-outline-btn: #c4c7c5;
+  --g-divider: rgba(31, 31, 31, 0.08);
+  --g-blue: #0b57d0;
+  --g-blue-hover: #0842a0;
+  --g-blue-container: rgba(211, 227, 253, 0.84);
+  --g-on-blue-container: #041e49;
+  --g-sky-container: rgba(194, 231, 255, 0.88);
+  --g-on-sky-container: #001d35;
+  --g-green: #146c2e;
+  --g-green-container: rgba(206, 234, 214, 0.84);
+  --g-red: #b3261e;
+  --g-red-container: rgba(249, 222, 220, 0.84);
+  --g-amber-container: rgba(254, 239, 195, 0.86);
+  --g-brand-blue: #4285f4;
+  --g-brand-red: #ea4335;
+  --g-brand-yellow: #fbbc05;
+  --g-brand-green: #34a853;
+  --g-quad-bar: linear-gradient(90deg, #4285f4 0% 25%, #ea4335 25% 50%, #fbbc05 50% 75%, #34a853 75% 100%);
+  --g-quad-ring: conic-gradient(from -45deg, #4285f4 0deg 90deg, #ea4335 90deg 180deg, #fbbc05 180deg 270deg, #34a853 270deg 360deg);
+  --g-elev-1: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px 1px rgba(0, 0, 0, 0.04);
+  --g-elev-2: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px 2px rgba(11, 87, 208, 0.06);
+  --g-elev-3: 0 1px 3px rgba(11, 87, 208, 0.28), 0 4px 12px 2px rgba(11, 87, 208, 0.20);
+  --g-elev-4: 0 2px 6px rgba(11, 87, 208, 0.34), 0 8px 18px 2px rgba(11, 87, 208, 0.24);
+  --g-check-svg: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.3l3.1 3.1 6.1-6.5' fill='none' stroke='%230b57d0' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --g-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+
+body {
+  color: var(--g-ink);
+  font: 13px/1.55 "Google Sans", "Roboto", "PingFang SC", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--g-bg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 背景：ChromeOS / Google 四色柔和毛玻璃环境光 ---------- */
+.bgfx {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--g-bg);
+}
+
+.bgfx .blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  will-change: transform;
+  animation: gDriftA 26s ease-in-out infinite;
+}
+
+.bgfx .blob-p {
+  width: 58vmax;
+  height: 58vmax;
+  left: -18vmax;
+  top: -22vmax;
+  background:
+    radial-gradient(circle at 40% 42%, rgba(66, 133, 244, 0.25), transparent 62%),
+    radial-gradient(circle at 74% 68%, rgba(234, 67, 53, 0.14), transparent 60%);
+}
+
+.bgfx .blob-c {
+  width: 54vmax;
+  height: 54vmax;
+  right: -16vmax;
+  top: -12vmax;
+  background:
+    radial-gradient(circle at 48% 46%, rgba(251, 188, 5, 0.18), transparent 62%),
+    radial-gradient(circle at 26% 72%, rgba(66, 133, 244, 0.15), transparent 60%);
+  animation-name: gDriftB;
+  animation-delay: -7s;
+}
+
+.bgfx .blob-g {
+  width: 56vmax;
+  height: 56vmax;
+  left: 14vmax;
+  bottom: -24vmax;
+  background:
+    radial-gradient(circle at 52% 48%, rgba(52, 168, 83, 0.19), transparent 62%),
+    radial-gradient(circle at 22% 52%, rgba(251, 188, 5, 0.13), transparent 58%);
+  animation-name: gDriftC;
+  animation-delay: -13s;
+}
+
+@keyframes gDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6vw, 4vh, 0) scale(1.06); }
+}
+
+@keyframes gDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.02); }
+  50% { transform: translate3d(-5vw, 5vh, 0) scale(0.96); }
+}
+
+@keyframes gDriftC {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4vw, -4vh, 0) scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  .bgfx .blob { animation: none; }
+}
+
+/* ---------- Google Ink Ripple (paired with options.js) ---------- */
+.preset, .btn, .nav-item {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 1;
+  background: rgba(11, 87, 208, 0.16);
+  animation: mdOptRipple 0.55s var(--g-ease) forwards;
+}
+
+.btn.primary .ripple { background: rgba(255, 255, 255, 0.30); }
+
+@keyframes mdOptRipple {
+  to {
+    transform: translate(-50%, -50%) scale(3.6);
+    opacity: 0;
+  }
+}
+
+/* ---------- 骨架 ---------- */
+.app {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ---------- 侧栏：Gmail / Google Drive 240px 毛玻璃导航栏 ---------- */
+.side {
+  width: 240px;
+  flex: 0 0 auto;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--g-surface-nav);
+  border-right: 1px solid var(--g-glass-rim);
+  box-shadow: 1px 0 12px -6px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.side::-webkit-scrollbar { width: 6px; }
+.side::-webkit-scrollbar-thumb {
+  background: rgba(68, 71, 70, 0.18);
+  border-radius: 999px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 18px;
+}
+
+.brand img {
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  background: var(--g-quad-ring);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(66, 133, 244, 0.20);
+}
+
+.brand-txt b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--g-ink);
+  letter-spacing: -0.1px;
+}
+
+.brand-txt span {
+  display: block;
+  font-size: 11px;
+  color: var(--g-ink-2);
+  margin-top: 2px;
+}
+
+.brand-txt em {
+  font-style: normal;
+  display: inline-block;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--g-on-sky-container);
+  background: var(--g-sky-container);
+  padding: 0 7px;
+  border-radius: 999px;
+  margin-left: 2px;
+}
+
+.nav-g {
+  padding: 14px 16px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.25px;
+  color: var(--g-ink-3);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 42px;
+  padding: 0 16px;
+  margin-bottom: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--g-ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s var(--g-ease), color 0.16s var(--g-ease);
+}
+
+.nav-item svg { flex: 0 0 auto; opacity: 0.85; }
+.nav-item span { white-space: nowrap; }
+
+.nav-item:hover {
+  background: rgba(31, 31, 31, 0.06);
+  color: var(--g-ink);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--g-blue);
+  outline-offset: -2px;
+}
+
+.nav-item.active {
+  color: var(--g-on-sky-container);
+  font-weight: 600;
+  background: var(--g-sky-container);
+}
+
+.nav-item.active svg {
+  opacity: 1;
+  color: var(--g-blue);
+}
+
+.side-foot {
+  margin-top: auto;
+  padding: 14px 14px 2px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--g-ink-3);
+  border-top: 1px solid var(--g-divider);
+}
+
+/* ---------- 主区 ---------- */
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 19px 28px 16px;
+  border-bottom: 1px solid var(--g-glass-rim);
+  background: var(--g-surface-nav);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.topbar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--g-quad-bar);
+}
+
+.tb-title { min-width: 0; }
+
+.tb-title h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.2px;
+  color: var(--g-ink);
+}
+
+.tb-title p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--g-ink-2);
+  line-height: 1.5;
+  max-width: 560px;
+}
+
+/* Google #E9EEF6 胶囊搜索栏 */
+.search {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 240px;
+  height: 42px;
+  flex: 0 0 auto;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--g-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  color: var(--g-ink-2);
+  transition: background 0.16s var(--g-ease), box-shadow 0.16s var(--g-ease);
+}
+
+.search:focus-within {
+  background: #ffffff;
+  box-shadow: 0 0 0 2px var(--g-blue), var(--g-elev-2);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--g-ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.search input::placeholder { color: var(--g-ink-3); }
+
+.search kbd {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 10px;
+  color: var(--g-ink-2);
+  border: 1px solid var(--g-outline);
+  border-radius: 6px;
+  padding: 1px 6px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 28px 28px;
+  scroll-behavior: smooth;
+}
+
+.content::-webkit-scrollbar { width: 10px; }
+.content::-webkit-scrollbar-thumb {
+  background: rgba(68, 71, 70, 0.18);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.content::-webkit-scrollbar-thumb:hover {
+  background: rgba(68, 71, 70, 0.30);
+  background-clip: content-box;
+}
+
+/* ---------- Google M3 Frosted White Glass Card ---------- */
+.card {
+  max-width: 790px;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: 16px;
+  padding: 20px 24px;
+  border-radius: 24px;
+  border: 1px solid var(--g-glass-rim);
+  background: var(--g-surface);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  box-shadow: var(--g-elev-2);
+}
+
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  color: var(--g-ink);
+}
+
+.card .desc {
+  margin: 0 0 12px;
+  font-size: 12.2px;
+  line-height: 1.65;
+  color: var(--g-ink-2);
+}
+
+.card.hide { display: none; }
+
+/* ---------- 预设（4×2 玻璃磁贴 + 四色轮转顶部细线） ---------- */
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.preset {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  padding: 12px 13px;
+  border-radius: 16px;
+  cursor: pointer;
+  border: 1px solid var(--g-glass-rim);
+  border-top: 2px solid var(--g-brand-blue);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--g-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  box-shadow: var(--g-elev-1);
+  transition: border-color 0.16s var(--g-ease), transform 0.12s var(--g-ease), box-shadow 0.16s var(--g-ease), background 0.16s var(--g-ease);
+}
+
+.preset:nth-child(4n+2) { border-top-color: var(--g-brand-red); }
+.preset:nth-child(4n+3) { border-top-color: var(--g-brand-yellow); }
+.preset:nth-child(4n+4) { border-top-color: var(--g-brand-green); }
+
+.preset small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--g-ink-2);
+}
+
+.preset:hover {
+  border-color: rgba(11, 87, 208, 0.42);
+  background: #ffffff;
+  box-shadow: var(--g-elev-2);
+  transform: translateY(-1px);
+}
+
+.preset:focus-visible {
+  outline: 2px solid var(--g-blue);
+  outline-offset: 2px;
+}
+
+.preset.active {
+  border-color: var(--g-blue);
+  border-top-color: var(--g-blue);
+  background: var(--g-sky-container);
+  color: var(--g-on-sky-container);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(11, 87, 208, 0.18), var(--g-elev-2);
+}
+
+.preset.active small {
+  color: var(--g-on-blue-container);
+  opacity: 0.85;
+}
+
+/* ---------- Chrome Settings 风格行（50px + Hairline Divider） ---------- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 50px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  font-size: 13.2px;
+  color: var(--g-ink);
+  transition: background 0.15s var(--g-ease);
+}
+
+.row + .row { border-top: 1px solid var(--g-divider); }
+.row:hover { background: rgba(11, 87, 208, 0.04); }
+
+.row .lbl {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.row .lbl small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--g-ink-3);
+  margin-top: 2px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+.row .val {
+  order: 3;
+  flex: 0 0 auto;
+  min-width: 50px;
+  text-align: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11.2px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--g-on-blue-container);
+  background: var(--g-blue-container);
+}
+
+.row input[type="range"] { order: 2; }
+
+/* Google Blue M3 滑块 */
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 210px;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--g-blue-container);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--g-blue);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(11, 87, 208, 0.38);
+  transition: transform 0.15s var(--g-ease), box-shadow 0.15s var(--g-ease);
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 7px rgba(11, 87, 208, 0.12), 0 2px 6px rgba(11, 87, 208, 0.40);
+}
+
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 8px rgba(11, 87, 208, 0.20);
+}
+
+/* Google Blue M3 Checkmark Switch (46×28 + ✓ SVG) */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  order: 3;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: 999px;
+  background: #e1e3e1;
+  border: 2px solid var(--g-ink-3);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s var(--g-ease), border-color 0.2s var(--g-ease), box-shadow 0.2s var(--g-ease);
+}
+
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: 5px;
+  top: 5px;
+  border-radius: 50%;
+  background-color: var(--g-ink-3);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 13px 13px;
+  transition: transform 0.22s var(--g-ease), width 0.2s var(--g-ease), height 0.2s var(--g-ease), left 0.2s var(--g-ease), top 0.2s var(--g-ease), background-color 0.2s var(--g-ease);
+}
+
+input[type="checkbox"]:hover {
+  box-shadow: 0 0 0 6px rgba(11, 87, 208, 0.08);
+}
+
+input[type="checkbox"]:checked {
+  background: var(--g-blue);
+  border-color: var(--g-blue);
+}
+
+input[type="checkbox"]:checked::after {
+  width: 20px;
+  height: 20px;
+  left: 2px;
+  top: 2px;
+  background-color: #ffffff;
+  background-image: var(--g-check-svg);
+  transform: translateX(18px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--g-blue);
+  outline-offset: 2px;
+}
+
+/* Google Outlined Select */
+select {
+  order: 3;
+  flex: 0 0 auto;
+  min-width: 158px;
+  padding: 7px 34px 7px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--g-ink);
+  background-color: rgba(255, 255, 255, 0.82);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75L6 6.25l4.5-4.5' stroke='%23444746' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  border: 1px solid var(--g-outline-btn);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 0.15s var(--g-ease), border-color 0.15s var(--g-ease), box-shadow 0.15s var(--g-ease);
+}
+
+select:hover {
+  background-color: rgba(255, 255, 255, 0.94);
+  border-color: var(--g-ink-3);
+}
+
+select:focus {
+  background-color: #ffffff;
+  border-color: var(--g-blue);
+  box-shadow: 0 0 0 1px var(--g-blue);
+}
+
+select option {
+  background: #ffffff;
+  color: var(--g-ink);
+}
+
+/* ---------- 提示列表（Google 四色圆点轮转） ---------- */
+.tips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tips li {
+  position: relative;
+  padding: 6px 0 6px 16px;
+  font-size: 12.2px;
+  line-height: 1.65;
+  color: var(--g-ink-2);
+}
+
+.tips li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 13px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--g-brand-blue);
+}
+
+.tips li:nth-child(4n+2)::before { background: var(--g-brand-red); }
+.tips li:nth-child(4n+3)::before { background: var(--g-brand-yellow); }
+.tips li:nth-child(4n+4)::before { background: var(--g-brand-green); }
+
+/* ---------- 吸底毛玻璃保存条（Google Extended FAB） ---------- */
+.savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 28px;
+  border-top: 1px solid var(--g-glass-rim);
+  background: var(--g-surface-nav);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.savebar .state {
+  font-size: 12.2px;
+  color: var(--g-ink-2);
+  transition: color 0.2s var(--g-ease);
+}
+
+.savebar .state.ok {
+  color: var(--g-green);
+  font-weight: 500;
+}
+
+.savebar .sp { margin-left: auto; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--g-blue);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--g-outline-btn);
+  box-shadow: var(--g-elev-1);
+  transition: background 0.16s var(--g-ease), border-color 0.16s var(--g-ease), transform 0.12s var(--g-ease), box-shadow 0.16s var(--g-ease);
+}
+
+.btn:hover {
+  background: rgba(11, 87, 208, 0.08);
+  border-color: rgba(11, 87, 208, 0.45);
+}
+
+.btn:active { transform: scale(0.985); }
+
+.btn:focus-visible {
+  outline: 2px solid var(--g-blue);
+  outline-offset: 2px;
+}
+
+.btn.primary {
+  height: 46px;
+  padding: 0 26px;
+  border-radius: 16px;
+  border-color: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  background: var(--g-blue);
+  box-shadow: var(--g-elev-3);
+}
+
+.btn.primary:hover {
+  background: var(--g-blue-hover);
+  box-shadow: var(--g-elev-4);
+  transform: translateY(-1px);
+}
+
+/* 窄屏：侧栏收成图标条 */
+@media (max-width: 860px) {
+  .side { width: 68px; padding: 14px 8px; }
+  .brand { justify-content: center; padding: 4px 0 14px; }
+  .brand-txt, .nav-g, .side-foot { display: none; }
+  .nav-item { justify-content: center; padding: 0; }
+  .nav-item span { display: none; }
+  .topbar, .content { padding-left: 16px; padding-right: 16px; }
+  .savebar { padding: 11px 16px; }
+  .search { width: 160px; }
+  .preset-row { grid-template-columns: repeat(2, 1fr); }
+  .row input[type="range"] { flex: 1 1 120px; }
+}

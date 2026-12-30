@@ -1,0 +1,14 @@
+dist/
+recovery/
+.ui-backup/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+dl/data/DIV2K*
+dl/data/*.zip
+dl/data/*.png
+icons/icon_source.png
