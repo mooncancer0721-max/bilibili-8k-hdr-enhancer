@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "B站8K HDR画质增强器",
-  "version": "2.0.2",
-  "description": "基于WebGL着色器的B站视频实时画质增强：AI级锐化、色彩增强、对比度提升，内置杜比视界 PQ（ST.2084）管线与逐场景动态元数据，新增深度学习逐帧超分降噪（卷积网络 · 本地推理），支持最高8K渲染分辨率。作者：斧乃木余接",
+  "default_locale": "zh_CN",
+  "name": "__MSG_extName__",
+  "version": "2.1.0",
+  "description": "__MSG_extDescription__",
   "author": "斧乃木余接",
   "icons": {
     "16": "icons/icon16.png",
@@ -25,6 +26,7 @@
         "*://*.bilibili.tv/*"
       ],
       "js": [
+        "i18n.js",
         "dl/srnet.js",
         "dl/dl-pass.js",
         "content.js"
@@ -59,6 +61,6 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "B站8K HDR画质增强器"
+    "default_title": "__MSG_actionTitle__"
   }
 }

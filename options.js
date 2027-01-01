@@ -24,8 +24,11 @@
     ai:       { sharpness: 0.55, contrast: 0.06, saturation: 0.10, vibrance: 0.16, brightness: 0.02, hdrStrength: 0.15, toneCurve: 0.04, denoise: 0.12, repair: 0.25, detail: 0.18, dither: 1, deblock: 0.30, temporal: 0.12, dvMode: 0, dvStrength: 0, renderScale: 1.0, dlMode: 2, dlStrength: 0.6, dlCap: 1440 }
   };
 
+  const I18N = globalThis.XI18N;
+  const _t = (key, params) => (I18N && typeof I18N.t === 'function' ? I18N.t(key, params) : key);
+
   const $ = (s) => document.querySelector(s);
-  const STATE = { params: Object.assign({}, DEFAULTS), timer: 0 };
+  const STATE = { params: Object.assign({}, DEFAULTS), timer: 0, statusKind: 'default', statusTime: '' };
 
   const SLIDERS = [
     ['sharpness', 2], ['contrast', 2], ['saturation', 2], ['vibrance', 2],
@@ -33,12 +36,27 @@
     ['denoise', 2], ['repair', 2], ['deblock', 2], ['temporal', 2],
     ['hdrStrength', 2], ['dvStrength', 2], ['dlStrength', 2], ['dlCap', 0]
   ];
-  const SWITCHES = [['dither', '开启', '关闭'], ['dynLevels', '开启', '关闭'], ['autoPerf', '开启', '关闭']];
+  const SWITCHES = ['dither', 'dynLevels', 'autoPerf'];
   const SELECTS = ['dvMode', 'dlMode', 'renderScale'];
 
   function fmt(key, v) {
     if (key === 'dlCap') return String(Math.round(v));
     return Number(v).toFixed(2);
+  }
+
+  function renderStatus() {
+    const el = $('#status');
+    if (!el) return;
+    if (STATE.statusKind === 'saved') {
+      el.textContent = _t('options.statusSaved', { time: STATE.statusTime });
+      el.classList.add('ok');
+    } else if (STATE.statusKind === 'reset') {
+      el.textContent = _t('options.statusReset');
+      el.classList.add('ok');
+    } else {
+      el.textContent = _t('options.statusDefault');
+      el.classList.remove('ok');
+    }
   }
 
   function paint() {
@@ -49,12 +67,12 @@
       input.value = STATE.params[key];
       label.textContent = digits === 0 ? fmt(key, STATE.params[key]) : fmt(key, STATE.params[key]);
     }
-    for (const [key, on, off] of SWITCHES) {
+    for (const key of SWITCHES) {
       const input = document.getElementById('p-' + key);
       const label = document.getElementById('val-' + key);
       if (!input) continue;
       input.checked = !!Number(STATE.params[key]);
-      if (label) label.textContent = input.checked ? on : off;
+      if (label) label.textContent = input.checked ? _t('common.on') : _t('common.off');
     }
     for (const key of SELECTS) {
       const el = document.getElementById('p-' + key);
@@ -63,15 +81,18 @@
     const ver = chrome.runtime.getManifest ? chrome.runtime.getManifest().version : '';
     const verEl = $('#ext-version');
     if (ver && verEl) verEl.textContent = 'v' + ver;
+    renderStatus();
   }
 
-  function flush() {
+  function flush(nextStatus) {
     const payload = Object.assign({}, STATE.params);
     payload._version = PARAMS_VERSION;
+    const targetStatus = typeof nextStatus === 'string' ? nextStatus : 'saved';
     try {
       chrome.storage.local.set({ hdrParams: payload }, () => {
-        const el = $('#status');
-        if (el) { el.textContent = '已保存 · ' + new Date().toLocaleTimeString(); el.classList.add('ok'); }
+        STATE.statusKind = targetStatus;
+        if (targetStatus === 'saved') STATE.statusTime = new Date().toLocaleTimeString();
+        renderStatus();
       });
     } catch (e) { /* ignore */ }
   }
@@ -102,13 +123,13 @@
         scheduleSave();
       });
     }
-    for (const [key] of SWITCHES) {
+    for (const key of SWITCHES) {
       const input = document.getElementById('p-' + key);
       if (!input) continue;
       input.addEventListener('change', () => {
         STATE.params[key] = input.checked ? 1 : 0;
         const label = document.getElementById('val-' + key);
-        if (label) label.textContent = input.checked ? '开启' : '关闭';
+        if (label) label.textContent = input.checked ? _t('common.on') : _t('common.off');
         scheduleSave();
       });
     }
@@ -135,20 +156,31 @@
       });
     }
     const save = $('#save-btn');
-    if (save) save.addEventListener('click', flush);
+    if (save) save.addEventListener('click', () => flush('saved'));
     const reset = $('#reset-btn');
     if (reset) {
       reset.addEventListener('click', () => {
         STATE.params = Object.assign({}, DEFAULTS);
+        STATE.statusKind = 'reset';
         paint();
-        flush();
-        const el = $('#status');
-        if (el) { el.textContent = '已恢复默认参数'; el.classList.add('ok'); }
+        flush('reset');
       });
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => { bind(); load(); });
+  document.addEventListener('DOMContentLoaded', async () => {
+    if (I18N && typeof I18N.init === 'function') {
+      await I18N.init();
+      I18N.applyDom(document);
+      I18N.bindLangSelect(document.getElementById('ui-lang'));
+      I18N.onChange(() => {
+        I18N.applyDom(document);
+        paint();
+      });
+    }
+    bind();
+    load();
+  });
 })();
 
 // ---- v1.8.7：点击波纹（0.6s ease-out，裁在按钮内）----

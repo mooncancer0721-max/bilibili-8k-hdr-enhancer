@@ -1,5 +1,13 @@
 # 更新日志
 
+## v2.1.0 — 简体中文 / English / 日本語 三语界面切换
+
+- **新增共享国际化模块 (`i18n.js`)**：提供 `zh-CN`、`en`、`ja` 三语词典与 `globalThis.XI18N` 接口（纯 IIFE、零 `.innerHTML`），支持 `auto`（跟随浏览器）、`zh-CN`、`en`、`ja` 切换；语言偏好仅存储在 `chrome.storage.local` 的 `uiLang` 键中，并通过 `chrome.storage.onChanged` 跨弹窗/设置页/视频页实时同步。
+- **扩展清单与 `_locales/`**：新增 `_locales/{zh_CN,en,ja}/messages.json`；`manifest.json` 升级至 `2.1.0`（无 UTF-8 BOM），设置 `default_locale: "zh_CN"` 与 `__MSG_*__` 字段，并在 `content_scripts[0].js` 首位注入 `i18n.js`。
+- **三端界面本地化与切换器**：弹窗 (`popup.html/js/css`) 与设置页 (`options.html/js/css`、`options-nav.js`) 新增语言下拉框并移除 `hint.innerHTML` 改用安全 DOM API；悬浮控制面板 (`content.js/css`) 新增不触发拖拽的 `中 / EN / 日` 分段胶囊按钮，并实时刷新标签、状态信息、杜比视界提示、取色器与页内设置浮层。
+- **顺手修复**：恢复 `content.js` 中缺失的 `panel.querySelectorAll('.preset-btn').forEach(btn => {` 调用，修复悬浮面板预设按钮点击无效的问题。
+- **打包与测试**：更新 `build.ps1` 收录 `_locales/*.json` 并解析 `__MSG_*__` 压缩包名；更新 `tests/unit-test.js` 并新增 `tests/i18n-test.js` 覆盖词典一致性、占位符对齐、模板/脚本键覆盖与清单校验。
+
 ## v2.0.2 — Google Material Design 3 浅色毛玻璃 UI + 谷歌四色新图标
 
 - **界面全面统一 Google UI Material Design 3 + 浅色毛玻璃**：重绘 `popup.css`、`options.css`、`content.css`，采用谷歌官方浅色色板（`#F0F4F9` 画布、`#0B57D0` Google Blue 主色、`#C2E7FF` / `#D3E3FD` 容器色）与四色品牌元素（`#4285F4` 蓝 / `#EA4335` 红 / `#FBBC05` 黄 / `#34A853` 绿）：三端顶部四色细条、Logo 四色渐变框、M3 对勾开关、Google Outlined 下拉/按钮、Extended FAB 主按钮、240px 毛玻璃导航栏与胶囊搜索栏、浅色 M3 浮层控制面板及反色 Snackbar 提示。

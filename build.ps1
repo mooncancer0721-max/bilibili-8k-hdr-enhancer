@@ -1,4 +1,4 @@
-﻿<#
+<#
   打包脚本 —— 生成可直接上传商店 / 直接拖进 chrome://extensions 的 zip
 
   用法（在本目录下）：
@@ -22,7 +22,16 @@ if (-not (Test-Path $manifestPath)) { throw "找不到 manifest.json：$manifest
 
 $manifest = Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = $manifest.version
-$slug = ($manifest.name -replace '[\\/:*?"<>|\s]', '-')
+$rawName = $manifest.name
+if ($rawName -match '^__MSG_(.+)__$' -and $manifest.default_locale) {
+  $msgKey = $Matches[1]
+  $msgPath = Join-Path $root "_locales/$($manifest.default_locale)/messages.json"
+  if (Test-Path $msgPath) {
+    $msgs = Get-Content $msgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($msgs.$msgKey -and $msgs.$msgKey.message) { $rawName = $msgs.$msgKey.message }
+  }
+}
+$slug = ($rawName -replace '[\\/:*?"<>|\s]', '-')
 
 if (-not [System.IO.Path]::IsPathRooted($OutDir)) { $OutDir = Join-Path $root $OutDir }
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
@@ -74,6 +83,11 @@ if (Test-Path $assetsDir) {
 $weightsDir = Join-Path $root "dl/weights"
 if (Test-Path $weightsDir) {
   $files += Get-ChildItem $weightsDir -File | Where-Object { $_.Extension -in @(".bin", ".json") }
+}
+
+$localesDir = Join-Path $root "_locales"
+if (Test-Path $localesDir) {
+  $files += Get-ChildItem $localesDir -Recurse -File -Filter "*.json"
 }
 
 $files = $files | Sort-Object FullName -Unique

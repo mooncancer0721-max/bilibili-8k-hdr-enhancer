@@ -1,4 +1,4 @@
-/* B站8K HDR 画质增强器 · 设置页 v2.0.2
+/* B站8K HDR 画质增强器 · 设置页 v2.1.0
    Google Material Design 3 (#0B57D0 / #F0F4F9 / #C2E7FF) + ChromeOS 浅色毛玻璃 */
 
 :root {
@@ -334,13 +334,36 @@ body {
   max-width: 560px;
 }
 
-/* Google #E9EEF6 胶囊搜索栏 */
-.search {
+.tb-actions {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 240px;
+  flex: 0 0 auto;
+}
+
+.topbar .lang-select {
+  order: initial;
+  min-width: 132px;
+  height: 42px;
+  padding: 0 30px 0 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background-color: var(--g-surface-container);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.topbar .lang-select:hover {
+  background-color: #ffffff;
+  border-color: var(--g-outline-btn);
+}
+
+/* Google #E9EEF6 胶囊搜索栏 */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 220px;
   height: 42px;
   flex: 0 0 auto;
   padding: 0 16px;
@@ -790,7 +813,9 @@ select option {
   .nav-item span { display: none; }
   .topbar, .content { padding-left: 16px; padding-right: 16px; }
   .savebar { padding: 11px 16px; }
-  .search { width: 160px; }
+  .search { width: 150px; }
+  .topbar .lang-select { min-width: 112px; height: 38px; padding: 0 26px 0 10px; font-size: 12px; }
+  .tb-actions { gap: 6px; }
   .preset-row { grid-template-columns: repeat(2, 1fr); }
   .row input[type="range"] { flex: 1 1 120px; }
 }

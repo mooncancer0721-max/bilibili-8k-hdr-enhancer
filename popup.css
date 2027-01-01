@@ -1,4 +1,4 @@
-/* B站8K HDR画质增强器 · 弹窗样式 v2.0.2
+/* B站8K HDR画质增强器 · 弹窗样式 v2.1.0
    Google Material Design 3 (#0B57D0 / #F0F4F9 / #C2E7FF) + ChromeOS 浅色毛玻璃 */
 
 :root {
@@ -492,6 +492,39 @@ body {
 }
 
 .mini:disabled { opacity: 0.42; cursor: default; }
+
+.row-lang .k { cursor: pointer; }
+
+.lang-select {
+  margin-left: auto;
+  min-width: 126px;
+  padding: 4px 26px 4px 10px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--g-ink);
+  background-color: rgba(255, 255, 255, 0.84);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75L6 6.25l4.5-4.5' stroke='%23444746' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  border: 1px solid var(--g-outline-btn);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 0.16s var(--g-ease), border-color 0.16s var(--g-ease), box-shadow 0.16s var(--g-ease);
+}
+
+.lang-select:hover {
+  background-color: #ffffff;
+  border-color: rgba(11, 87, 208, 0.45);
+}
+
+.lang-select:focus-visible {
+  border-color: var(--g-blue);
+  box-shadow: 0 0 0 2px rgba(11, 87, 208, 0.18);
+}
 
 /* ---------- 主按钮（Google Blue Extended FAB） ---------- */
 .main-btn {

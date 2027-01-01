@@ -44,6 +44,13 @@
     } catch (e) { return false; }
   };
 
+  // ============ 国际化辅助（依赖 i18n.js，缺失时安全回退） ============
+  const _i18n = () => (typeof globalThis !== 'undefined' ? globalThis.XI18N : null);
+  function _t(key, params) {
+    const api = _i18n();
+    return api && typeof api.t === 'function' ? api.t(key, params) : key;
+  }
+
   // ============ 全局状态 ============
   // 参数版本：大改参数默认值时递增，旧版本存储的参数自动作废
   // v6：杜比视界从"gamma 近似"换成真 PQ 管线，新增 dvStrength，旧参数一律作废
@@ -1822,10 +1829,10 @@
   // 面板/弹窗上那行状态文字
   function dvSourceStatusText() {
     const s = STATE._dvSource;
-    if (!s || !s.checked) return '检测中…';
-    if (!s.available) return '无此片源';
-    if (s.active) return '已启用 ' + s.qn + 'P';
-    return '可用 · 点击切换';
+    if (!s || !s.checked) return _t('common.detecting');
+    if (!s.available) return _t('panel.dvNone');
+    if (s.active) return _t('panel.dvActiveWithQn', { qn: s.qn });
+    return _t('panel.dvAvailableSwitch');
   }
 
   // 切清晰度：优先走播放器 API；API 不认时退回"点菜单项"。
@@ -1866,33 +1873,33 @@
     };
 
     if (info.current === QN_DOLBY_VISION) {
-      toast('当前已是杜比视界片源');
+      toast(_t('toast.dvAlready'));
       syncPanelFromParams();
       return false;
     }
     if (!info.available) {
-      toast('这个视频没有杜比视界版本');
+      toast(_t('toast.dvUnavailable'));
       syncPanelFromParams();
       return false;
     }
     if (!canDecodeHevc()) {
-      toast('浏览器不支持 HEVC 解码，无法播放杜比视界');
+      toast(_t('toast.dvNoHevc'));
       syncPanelFromParams();
       return false;
     }
 
     const video = STATE.video || document.querySelector('video');
     if (!video) {
-      toast('还没找到播放器');
+      toast(_t('toast.dvNoVideo'));
       return false;
     }
 
     const prevQn = info.current;
     const token = ++STATE._dvSwitchToken;
     const targetQn = info.qn;
-    toast('正在切换到杜比视界…');
+    toast(_t('toast.dvSwitching'));
     if (!requestQuality(targetQn)) {
-      toast('切换失败：没找到杜比视界清晰度');
+      toast(_t('toast.dvSwitchFail'));
       return false;
     }
 
@@ -1902,14 +1909,14 @@
       const ok = video.videoWidth > 0 && !video.error && video.readyState >= 1;
       if (ok) {
         STATE._dvSource.active = true;
-        toast('已切换到杜比视界');
+        toast(_t('toast.dvSwitched'));
       } else {
         STATE._dvSource.active = false;
         if (prevQn && prevQn !== targetQn) {
           requestQuality(prevQn);
-          toast('杜比视界片源播不出来，已恢复原清晰度');
+          toast(_t('toast.dvRevert'));
         } else {
-          toast('杜比视界片源播不出来');
+          toast(_t('toast.dvPlayFail'));
         }
       }
       syncPanelFromParams();
@@ -1917,11 +1924,26 @@
     return true;
   }
 
+  function syncOptionsOverlayText() {
+    const refs = STATE._overlayRefs;
+    if (!refs || !refs.box || !refs.box.isConnected) {
+      STATE._overlayRefs = null;
+      return;
+    }
+    refs.close.textContent = _t('common.close');
+    refs.tabBtn.textContent = _t('overlay.openInTab');
+    refs.urlBtn.textContent = refs.copied ? _t('overlay.copied') : _t('overlay.copyLink');
+  }
+
   // 兜底方案：万一后台没响应/被浏览器拦，就在页面里用 iframe 打开设置页
   // （options.html 已登记进 manifest 的 web_accessible_resources，可被同扩展页面嵌入）
   function showOptionsOverlay() {
     let box = document.getElementById('bili8k-options-overlay');
-    if (box) { box.remove(); return; }
+    if (box) {
+      STATE._overlayRefs = null;
+      box.remove();
+      return;
+    }
     box = document.createElement('div');
     box.id = 'bili8k-options-overlay';
     box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(8,6,12,.82);'
@@ -1930,16 +1952,19 @@
     card.style.cssText = 'position:relative;width:min(1080px,96vw);padding-top:0;height:min(88vh,900px);border-radius:14px;'
       + 'overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6);background:#15121b;border:1px solid rgba(251,114,153,.45)';
     const close = document.createElement('button');
-    close.textContent = '关闭';
+    close.textContent = _t('common.close');
     close.style.cssText = 'position:absolute;right:10px;top:8px;z-index:2;padding:4px 10px;border-radius:8px;'
       + 'border:1px solid rgba(251,114,153,.5);background:#221a26;color:#ffd0df;cursor:pointer;font-size:12px';
-    close.addEventListener('click', () => box.remove());
+    close.addEventListener('click', () => {
+      STATE._overlayRefs = null;
+      box.remove();
+    });
     const BTN_STYLE = 'padding:4px 10px;border-radius:8px;border:1px solid rgba(251,114,153,.5);'
       + 'background:#221a26;color:#ffd0df;cursor:pointer;font-size:12px;line-height:1.4';
     const bar = document.createElement('div');
     bar.style.cssText = 'position:absolute;left:10px;top:8px;z-index:3;display:flex;gap:6px';
     const tabBtn = document.createElement('button');
-    tabBtn.textContent = '在新标签页打开';
+    tabBtn.textContent = _t('overlay.openInTab');
     tabBtn.style.cssText = BTN_STYLE;
     tabBtn.addEventListener('click', () => {
       try {
@@ -1953,13 +1978,18 @@
       }
     });
     const urlBtn = document.createElement('button');
-    urlBtn.textContent = '复制链接';
+    urlBtn.textContent = _t('overlay.copyLink');
     urlBtn.style.cssText = BTN_STYLE;
+    const overlayRefs = { box, close, tabBtn, urlBtn, copied: false };
     urlBtn.addEventListener('click', () => {
       const url = chrome.runtime.getURL('options.html');
       try { navigator.clipboard.writeText(url); } catch (e) { /* ignore */ }
-      urlBtn.textContent = '已复制';
-      setTimeout(() => { urlBtn.textContent = '复制链接'; }, 1200);
+      overlayRefs.copied = true;
+      urlBtn.textContent = _t('overlay.copied');
+      setTimeout(() => {
+        overlayRefs.copied = false;
+        if (STATE._overlayRefs === overlayRefs) urlBtn.textContent = _t('overlay.copyLink');
+      }, 1200);
     });
     const frame = document.createElement('iframe');
     frame.src = chrome.runtime.getURL('options.html');
@@ -1970,8 +2000,14 @@
     card.appendChild(close);
     card.appendChild(frame);
     box.appendChild(card);
-    box.addEventListener('click', (e) => { if (e.target === box) box.remove(); });
+    box.addEventListener('click', (e) => {
+      if (e.target === box) {
+        STATE._overlayRefs = null;
+        box.remove();
+      }
+    });
     document.documentElement.appendChild(box);
+    STATE._overlayRefs = overlayRefs;
   }
 
   // ============ 控制面板 ============
@@ -1988,126 +2024,129 @@
     panel.className = 'bilibili-8k-hdr-panel';
     panel.innerHTML = `
       <div class="panel-header">
-        <span class="panel-title">${panelIconUrl ? `<img class="panel-icon" src="${panelIconUrl}" alt="">` : ''}<span>8K HDR 画质增强</span></span>
-        <button class="panel-toggle" title="折叠">—</button>
+        <span class="panel-title">${panelIconUrl ? `<img class="panel-icon" src="${panelIconUrl}" alt="">` : ''}<span data-i18n="brand.panelTitle">8K HDR 画质增强</span></span>
+        <button class="panel-toggle" title="折叠" data-i18n-title="panel.collapse">—</button>
       </div>
       <div class="panel-body">
+        <div class="control-row lang-row" id="row-lang">
+          <label data-i18n="panel.language">语言</label>
+        </div>
         <div class="control-row">
-          <label>总开关</label>
+          <label data-i18n="panel.masterSwitch">总开关</label>
           <label class="switch">
             <input type="checkbox" id="hdr-enabled" checked>
             <span class="slider"></span>
           </label>
         </div>
         <div class="control-row">
-          <label>锐化强度 <span class="val" id="val-sharpness">0.6</span></label>
+          <label><span data-i18n="param.sharpness">锐化强度</span> <span class="val" id="val-sharpness">0.6</span></label>
           <input type="range" id="ctrl-sharpness" min="0" max="1" step="0.05" value="0.6">
         </div>
         <div class="control-row">
-          <label>对比度 <span class="val" id="val-contrast">0.15</span></label>
+          <label><span data-i18n="param.contrast">对比度</span> <span class="val" id="val-contrast">0.15</span></label>
           <input type="range" id="ctrl-contrast" min="0" max="1" step="0.05" value="0.15">
         </div>
         <div class="control-row">
-          <label>饱和度 <span class="val" id="val-saturation">0.25</span></label>
+          <label><span data-i18n="param.saturation">饱和度</span> <span class="val" id="val-saturation">0.25</span></label>
           <input type="range" id="ctrl-saturation" min="0" max="1" step="0.05" value="0.25">
         </div>
         <div class="control-row">
-          <label>自然饱和度 <span class="val" id="val-vibrance">0.35</span></label>
+          <label><span data-i18n="param.vibrance">自然饱和度</span> <span class="val" id="val-vibrance">0.35</span></label>
           <input type="range" id="ctrl-vibrance" min="0" max="1" step="0.05" value="0.35">
         </div>
         <div class="control-row">
-          <label>亮度 <span class="val" id="val-brightness">0.12</span></label>
+          <label><span data-i18n="param.brightness">亮度</span> <span class="val" id="val-brightness">0.12</span></label>
           <input type="range" id="ctrl-brightness" min="-0.3" max="0.3" step="0.01" value="0.12">
         </div>
         <div class="control-row">
-          <label>HDR色调映射 <span class="val" id="val-hdr">0.1</span></label>
+          <label><span data-i18n="param.hdrStrength">HDR色调映射</span> <span class="val" id="val-hdr">0.1</span></label>
           <input type="range" id="ctrl-hdr" min="0" max="1" step="0.05" value="0.1">
         </div>
         <div class="control-row">
-          <label>色调曲线 <span class="val" id="val-tone">0.4</span></label>
+          <label><span data-i18n="param.toneCurve">色调曲线</span> <span class="val" id="val-tone">0.4</span></label>
           <input type="range" id="ctrl-tone" min="0" max="1" step="0.05" value="0.4">
         </div>
         <div class="control-row">
-          <label>降噪 <span class="val" id="val-denoise">0.2</span></label>
+          <label><span data-i18n="param.denoise">降噪</span> <span class="val" id="val-denoise">0.2</span></label>
           <input type="range" id="ctrl-denoise" min="0" max="1" step="0.05" value="0.2">
         </div>
         <div class="control-row">
-          <label>修复强度（保边去块） <span class="val" id="val-repair">0.35</span></label>
+          <label><span data-i18n="param.repair">修复强度（保边去块）</span> <span class="val" id="val-repair">0.35</span></label>
           <input type="range" id="ctrl-repair" min="0" max="1" step="0.05" value="0.35">
         </div>
         <div class="control-row">
-          <label>细节增强 <span class="val" id="val-detail">0.15</span></label>
+          <label><span data-i18n="param.detail">细节增强</span> <span class="val" id="val-detail">0.15</span></label>
           <input type="range" id="ctrl-detail" min="0" max="1" step="0.05" value="0.15">
         </div>
         <div class="control-row">
-          <label>去色带抖动 <span class="val" id="val-dither">开启</span></label>
+          <label><span data-i18n="param.dither">去色带抖动</span> <span class="val" id="val-dither">开启</span></label>
           <input type="checkbox" id="ctrl-dither" checked>
         </div>
         <div class="control-row">
-          <label>去块效应（8×8） <span class="val" id="val-deblock">0.45</span></label>
+          <label><span data-i18n="param.deblock">去块效应（8×8）</span> <span class="val" id="val-deblock">0.45</span></label>
           <input type="range" id="ctrl-deblock" min="0" max="1" step="0.05" value="0.45">
         </div>
         <div class="control-row">
-          <label>AI 降噪（时域） <span class="val" id="val-temporal">0.22</span></label>
+          <label><span data-i18n="param.temporal">AI 降噪（时域）</span> <span class="val" id="val-temporal">0.22</span></label>
           <input type="range" id="ctrl-temporal" min="0" max="1" step="0.01" value="0.22">
         </div>
         <div class="control-row">
-          <label>逐帧超分降噪（DL） <span class="val" id="val-dlmode">关闭</span></label>
+          <label><span data-i18n="panel.dlModeLabel">逐帧超分降噪（DL）</span> <span class="val" id="val-dlmode">关闭</span></label>
           <input type="range" id="ctrl-dlmode" min="0" max="2" step="1" value="0">
         </div>
         <div class="control-row">
-          <label>超分细节强度 <span class="val" id="val-dlstrength">0.6</span></label>
+          <label><span data-i18n="param.dlStrength">超分细节强度</span> <span class="val" id="val-dlstrength">0.6</span></label>
           <input type="range" id="ctrl-dlstrength" min="0" max="1" step="0.05" value="0.6">
         </div>
         <div class="control-row">
-          <label>推理分辨率上限 <span class="val" id="val-dlcap">1440</span></label>
+          <label><span data-i18n="panel.dlCapLabel">推理分辨率上限</span> <span class="val" id="val-dlcap">1440</span></label>
           <input type="range" id="ctrl-dlcap" min="640" max="3840" step="120" value="1440">
         </div>
         <div class="control-row">
-          <label>杜比视界（PQ 管线） <span class="val" id="val-dv">关闭</span></label>
+          <label><span data-i18n="param.dvMode">杜比视界（PQ 管线）</span> <span class="val" id="val-dv">关闭</span></label>
           <input type="checkbox" id="ctrl-dv">
         </div>
         <div class="control-row" id="row-dvstrength">
-          <label>杜比视界强度 <span class="val" id="val-dvstrength">0.85</span></label>
+          <label><span data-i18n="param.dvStrength">杜比视界强度</span> <span class="val" id="val-dvstrength">0.85</span></label>
           <input type="range" id="ctrl-dvstrength" min="0" max="1" step="0.05" value="0.85">
         </div>
         <div class="control-row dv-source-row">
-          <label>杜比视界片源 <span class="val" id="val-dvsource">检测中…</span></label>
-          <button class="dv-source-btn" id="btn-dvsource" type="button">切换</button>
+          <label><span data-i18n="panel.dvSourceLabel">杜比视界片源</span> <span class="val" id="val-dvsource">检测中…</span></label>
+          <button class="dv-source-btn" id="btn-dvsource" type="button" data-i18n="common.switch">切换</button>
         </div>
         <div class="control-row">
-          <label>渲染倍率 <span class="val" id="val-scale">1.0x</span></label>
+          <label><span data-i18n="param.renderScale">渲染倍率</span> <span class="val" id="val-scale">1.0x</span></label>
           <input type="range" id="ctrl-scale" min="1" max="4" step="0.5" value="1">
         </div>
         <div class="control-row">
-          <label>自适应亮度 <span class="val" id="val-autobright"></span></label>
+          <label><span data-i18n="panel.autoBrightness">自适应亮度</span> <span class="val" id="val-autobright"></span></label>
           <label class="switch"><input type="checkbox" id="ctrl-autobright" checked><span class="slider"></span></label>
         </div>
         <div class="control-row">
-          <label>动态色阶（去灰雾） <span class="val" id="val-levels"></span></label>
+          <label><span data-i18n="panel.dynLevels">动态色阶（去灰雾）</span> <span class="val" id="val-levels"></span></label>
           <label class="switch"><input type="checkbox" id="ctrl-levels" checked><span class="slider"></span></label>
         </div>
         <div class="control-row">
-          <label>自适应性能 <span class="val" id="val-autoperf"></span></label>
+          <label><span data-i18n="panel.autoPerf">自适应性能</span> <span class="val" id="val-autoperf"></span></label>
           <label class="switch"><input type="checkbox" id="ctrl-autoperf" checked><span class="slider"></span></label>
         </div>
         <div class="preset-row">
-          <button class="preset-btn" data-preset="off">关闭</button>
-          <button class="preset-btn" data-preset="repair">修复</button>
-          <button class="preset-btn" data-preset="balanced">均衡</button>
-          <button class="preset-btn" data-preset="cinema">影院</button>
-          <button class="preset-btn" data-preset="hdr">HDR</button>
-          <button class="preset-btn" data-preset="extreme">极致8K</button>
-          <button class="preset-btn" data-preset="dolby">杜比视界</button>
+          <button class="preset-btn" data-preset="off" data-i18n="preset.off">关闭</button>
+          <button class="preset-btn" data-preset="repair" data-i18n="preset.repair">修复</button>
+          <button class="preset-btn" data-preset="balanced" data-i18n="preset.balanced">均衡</button>
+          <button class="preset-btn" data-preset="cinema" data-i18n="preset.cinema">影院</button>
+          <button class="preset-btn" data-preset="hdr" data-i18n="preset.hdr">HDR</button>
+          <button class="preset-btn" data-preset="extreme" data-i18n="preset.extreme8k">极致8K</button>
+          <button class="preset-btn" data-preset="dolby" data-i18n="preset.dolby">杜比视界</button>
         </div>
-        <button class="panel-open-options" id="btn-open-options" type="button">⚙ 打开完整设置（全部参数）</button>
+        <button class="panel-open-options" id="btn-open-options" type="button" data-i18n="panel.openFullSettings">⚙ 打开完整设置（全部参数）</button>
         <div class="danmaku-color-section">
-          <div class="section-label">弹幕颜色</div>
+          <div class="section-label" data-i18n="panel.danmakuColor">弹幕颜色</div>
           <div class="color-row">
-            <button class="color-picker-btn" id="color-picker-btn" title="从视频画面取色">🎨 取色</button>
-            <div class="color-preview" id="color-preview" title="当前颜色"></div>
+            <button class="color-picker-btn" id="color-picker-btn" title="从视频画面取色" data-i18n="panel.pickerBtn" data-i18n-title="panel.pickerTitle">🎨 取色</button>
+            <div class="color-preview" id="color-preview" title="当前颜色" data-i18n-title="panel.colorPreviewTitle"></div>
             <div class="color-hex" id="color-hex">原始颜色</div>
-            <button class="color-reset-btn" id="color-reset-btn" title="恢复原始颜色">重置</button>
+            <button class="color-reset-btn" id="color-reset-btn" title="恢复原始颜色" data-i18n="common.reset" data-i18n-title="panel.colorResetTitle">重置</button>
           </div>
           <div class="color-palette" id="color-palette">
             <div class="palette-color" data-color="#ffffff" style="background:#ffffff"></div>
@@ -2125,13 +2164,31 @@
           </div>
         </div>
         <div class="info-row">
-          <span id="render-info">渲染中...</span>
+          <span id="render-info" data-i18n="panel.rendering">渲染中...</span>
         </div>
       </div>
     `;
 
+    const i18nApi = _i18n();
+    const langRow = panel.querySelector('#row-lang');
+    if (STATE._langPillsUnsub) {
+      try { STATE._langPillsUnsub(); } catch (e) {}
+      STATE._langPillsUnsub = null;
+    }
+    if (langRow && i18nApi && typeof i18nApi.buildLangPills === 'function') {
+      const pills = i18nApi.buildLangPills('panel-lang-pills');
+      langRow.appendChild(pills);
+      STATE._langPillsUnsub = pills._xi18nUnsub || null;
+    } else if (langRow) {
+      langRow.style.display = 'none';
+    }
+    if (i18nApi && typeof i18nApi.applyDom === 'function') {
+      i18nApi.applyDom(panel);
+    }
+
     document.body.appendChild(panel);
     STATE.panel = panel;
+    STATE._panelCollapsed = false;
 
     // 绑定控件
     const bindings = [
@@ -2180,12 +2237,11 @@
     // 逐帧超分降噪：模式是三档滑块（关 / 每帧 / 隔帧），文案跟着换
     const dlModeInput = panel.querySelector('#ctrl-dlmode');
     const dlModeVal = panel.querySelector('#val-dlmode');
-    const DL_MODE_TEXT = ['关闭', '每帧', '隔帧'];
     function dlModeText(v) {
-      if (!STATE.dlPass || !STATE.dlPass.available) return '不可用';
+      if (!STATE.dlPass || !STATE.dlPass.available) return _t('common.unavailable');
       const mode = Math.max(0, Math.min(2, Math.round(v)));
-      if (mode > 0 && STATE._dlSuspended) return '暂停（性能不足）';
-      return DL_MODE_TEXT[mode] || '关闭';
+      if (mode > 0 && STATE._dlSuspended) return _t('panel.dlSuspended');
+      return [_t('common.off'), _t('panel.dlEveryFrame'), _t('panel.dlSkipFrame')][mode] || _t('common.off');
     }
     if (dlModeInput) {
       dlModeInput.value = Math.round(Number(STATE.params.dlMode) || 0);
@@ -2232,7 +2288,7 @@
         // 重新开启时以当前亮度为基准、偏移归零，别沿用上一次的累积值
         STATE._brightnessBase = STATE.params.brightness;
         STATE._autoOffset = 0;
-        autoBrightVal.textContent = autoBrightInput.checked ? '开启' : '关闭';
+        autoBrightVal.textContent = autoBrightInput.checked ? _t('common.on') : _t('common.off');
         saveParams();
       });
     }
@@ -2244,7 +2300,7 @@
       levelsInput.checked = STATE.params.dynLevels > 0.5;
       levelsInput.addEventListener('change', () => {
         STATE.params.dynLevels = levelsInput.checked ? 1 : 0;
-        if (levelsVal) levelsVal.textContent = levelsInput.checked ? '开启' : '关闭';
+        if (levelsVal) levelsVal.textContent = levelsInput.checked ? _t('common.on') : _t('common.off');
         STATE._dirty = true;
         saveParams();
       });
@@ -2256,7 +2312,7 @@
       autoPerfInput.checked = STATE.params.autoPerf > 0.5;
       autoPerfInput.addEventListener('change', () => {
         STATE.params.autoPerf = autoPerfInput.checked ? 1 : 0;
-        if (autoPerfVal) autoPerfVal.textContent = autoPerfInput.checked ? '开启' : '关闭';
+        if (autoPerfVal) autoPerfVal.textContent = autoPerfInput.checked ? _t('common.on') : _t('common.off');
         if (!autoPerfInput.checked && STATE._perfStep > 0) {
           // 关掉自适应时要顺手恢复满画质，否则会一直卡在降级档上
           STATE._perfStep = 0;
@@ -2275,7 +2331,7 @@
       ditherInput.checked = STATE.params.dither > 0.5;
       ditherInput.addEventListener('change', () => {
         STATE.params.dither = ditherInput.checked ? 1 : 0;
-        if (ditherVal) ditherVal.textContent = ditherInput.checked ? '开启' : '关闭';
+        if (ditherVal) ditherVal.textContent = ditherInput.checked ? _t('common.on') : _t('common.off');
         saveParams();
       });
     }
@@ -2290,7 +2346,7 @@
         STATE._dvExposure = 1.0;   // 重新起曝光，避免沿用上一段画面的系数
         STATE._dvPeakNits = 160;   // 峰值元数据同理，重新从保守值开始爬
         STATE._dvHistPrev = null;  // 丢掉旧直方图，否则第一帧会被误判成镜头切换
-        if (dvVal) dvVal.textContent = dvInput.checked ? '开启' : '关闭';
+        if (dvVal) dvVal.textContent = dvInput.checked ? _t('common.on') : _t('common.off');
         STATE._dirty = true;
         saveParams();
       });
@@ -2341,8 +2397,10 @@
     let collapsed = false;
     toggleBtn.addEventListener('click', () => {
       collapsed = !collapsed;
+      STATE._panelCollapsed = collapsed;
       body.style.display = collapsed ? 'none' : 'block';
       toggleBtn.textContent = collapsed ? '+' : '—';
+      toggleBtn.title = collapsed ? _t('panel.expand') : _t('panel.collapse');
     });
 
     // 预设
@@ -2372,7 +2430,8 @@
         }
         setTimeout(() => fallback('timeout'), 1200);
       });
-    }(btn => {
+    }
+    panel.querySelectorAll('.preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const preset = PRESETS[btn.dataset.preset];
         if (!preset) return;
@@ -2393,11 +2452,11 @@
         STATE.enabled = btn.dataset.preset !== 'off';
         if (ditherInput) {
           ditherInput.checked = preset.dither > 0.5;
-          if (ditherVal) ditherVal.textContent = ditherInput.checked ? '开启' : '关闭';
+          if (ditherVal) ditherVal.textContent = ditherInput.checked ? _t('common.on') : _t('common.off');
         }
         if (dvInput) {
           dvInput.checked = preset.dvMode > 0.5;
-          if (dvVal) dvVal.textContent = dvInput.checked ? '开启' : '关闭';
+          if (dvVal) dvVal.textContent = dvInput.checked ? _t('common.on') : _t('common.off');
         }
         if (dvStrengthInput) {
           const ds = typeof preset.dvStrength === 'number' ? preset.dvStrength : PARAM_DEFAULTS.dvStrength;
@@ -2469,7 +2528,7 @@
         startDanmakuObserver();
       } else {
         if (colorPreview) colorPreview.style.background = 'transparent';
-        if (colorHex) colorHex.textContent = '原始颜色';
+        if (colorHex) colorHex.textContent = _t('panel.colorOriginal');
         applyDanmakuColor(null);
         if (STATE._dmObserver) { STATE._dmObserver.disconnect(); STATE._dmObserver = null; }
       }
@@ -2571,7 +2630,7 @@
     function activateColorPicker() {
       STATE.colorPickerActive = true;
       colorPickerBtn.classList.add('active');
-      colorPickerBtn.textContent = '🎯 点击画面取色...';
+      colorPickerBtn.textContent = _t('panel.pickerBtnActive');
 
       // 创建全屏覆盖层，z-index最高，点击事件完全不会传到下面的播放器
       pickerOverlay = document.createElement('div');
@@ -2583,8 +2642,9 @@
         display: flex; align-items: flex-start; justify-content: center;
       `;
       const hint = document.createElement('div');
-      hint.textContent = '🎯 点击视频画面取色 | 右键/ESC取消';
+      hint.textContent = _t('panel.pickerHint');
       hint.style.cssText = 'margin-top:20px; padding:8px 16px; background:#ff00ff; color:#fff; font-size:14px; border-radius:4px; font-family:sans-serif;';
+      STATE._pickerHintEl = hint;
       pickerOverlay.appendChild(hint);
       pickerOverlay.addEventListener('mousedown', (e) => {
         e.preventDefault();
@@ -2606,7 +2666,8 @@
     function deactivateColorPicker() {
       STATE.colorPickerActive = false;
       colorPickerBtn.classList.remove('active');
-      colorPickerBtn.textContent = '🎨 取色';
+      colorPickerBtn.textContent = _t('panel.pickerBtn');
+      STATE._pickerHintEl = null;
       if (pickerOverlay && pickerOverlay.parentNode) {
         pickerOverlay.parentNode.removeChild(pickerOverlay);
       }
@@ -2664,31 +2725,42 @@
     } catch (e) { /* ignore */ }
 
     // 渲染信息更新
-    if (STATE._panelTimer) clearInterval(STATE._panelTimer);
-    STATE._panelTimer = setInterval(() => {
+    function updateRenderInfo() {
       const info = panel.querySelector('#render-info');
       if (!info || !STATE.canvas || !STATE.video) return;
       const parts = [
-        `渲染 ${STATE.canvas.width}×${STATE.canvas.height}`,
-        `源 ${STATE.video.videoWidth}×${STATE.video.videoHeight}`
+        _t('panel.infoRender', { w: STATE.canvas.width, h: STATE.canvas.height }),
+        _t('panel.infoSource', { w: STATE.video.videoWidth, h: STATE.video.videoHeight })
       ];
       if (STATE.params.dynLevels > 0.5) {
-        parts.push(`色阶 ${Math.round(STATE._blackPoint * 255)}/${Math.round(STATE._whitePoint * 255)}`);
+        parts.push(_t('panel.infoLevels', {
+          b: Math.round(STATE._blackPoint * 255),
+          w: Math.round(STATE._whitePoint * 255)
+        }));
       }
       if (STATE._perfStep > 0) {
-        parts.push(`性能降级 ×${STATE._perfScale}${STATE._perfNoRepair ? ' 单pass' : ''}`);
+        parts.push(_t('panel.infoPerfDrop', {
+          scale: STATE._perfScale,
+          suffix: STATE._perfNoRepair ? (' ' + _t('panel.infoSinglePass')) : ''
+        }));
       }
       // 杜比视界开着时把当前峰值元数据露出来，方便判断动态元数据有没有在跟画面走
       if (STATE.params.dvMode > 0.5) {
         const peak = Math.round(STATE._dvPeakNits || 0);
-        parts.push(`PQ ${peak}nit${STATE._dvSceneCut ? ' 切镜' : ''}`);
+        parts.push(_t('panel.infoPq', {
+          peak,
+          suffix: STATE._dvSceneCut ? (' ' + _t('panel.infoSceneCut')) : ''
+        }));
       }
-      parts.push(STATE.video.paused ? '已暂停' : '播放中');
+      parts.push(STATE.video.paused ? _t('panel.infoPaused') : _t('panel.infoPlaying'));
       info.textContent = parts.join(' · ');
       // 片源状态跟着播放器走（用户可能在菜单里自己换了清晰度）
       const dvSourceVal = panel.querySelector('#val-dvsource');
       if (dvSourceVal) dvSourceVal.textContent = dvSourceStatusText();
-    }, 1000);
+    }
+    STATE._updateRenderInfo = updateRenderInfo;
+    if (STATE._panelTimer) clearInterval(STATE._panelTimer);
+    STATE._panelTimer = setInterval(updateRenderInfo, 1000);
 
     // 拖拽 + 位置记忆
     // mousemove/mouseup 挂在 document 上，切页时面板会被销毁重建，
@@ -2762,7 +2834,7 @@
       const floatBtn = document.createElement('button');
       floatBtn.className = 'floating-picker-btn';
       floatBtn.textContent = '🎨';
-      floatBtn.title = '点击取色（Alt+C）';
+      floatBtn.title = _t('panel.pickerFloatTitle');
       floatBtn.style.cssText = `
         position: absolute; top: 10px; right: 10px; z-index: 99999;
         width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff;
@@ -2859,7 +2931,7 @@
       const ab = STATE.panel.querySelector('#ctrl-autobright');
       const abv = STATE.panel.querySelector('#val-autobright');
       if (ab) ab.checked = STATE.autoBrightness;
-      if (abv) abv.textContent = STATE.autoBrightness ? '开启' : '关闭';
+      if (abv) abv.textContent = STATE.autoBrightness ? _t('common.on') : _t('common.off');
     }
     STATE._dirty = true;
   }
@@ -3003,9 +3075,9 @@
     const dlModeVal = STATE.panel.querySelector('#val-dlmode');
     if (dlModeInput) dlModeInput.value = dlMode;
     if (dlModeVal) {
-      if (!dlReady) dlModeVal.textContent = '不可用';
-      else if (dlMode > 0 && STATE._dlSuspended) dlModeVal.textContent = '暂停（性能不足）';
-      else dlModeVal.textContent = ['关闭', '每帧', '隔帧'][Math.max(0, Math.min(2, dlMode))] || '关闭';
+      if (!dlReady) dlModeVal.textContent = _t('common.unavailable');
+      else if (dlMode > 0 && STATE._dlSuspended) dlModeVal.textContent = _t('panel.dlSuspended');
+      else dlModeVal.textContent = [_t('common.off'), _t('panel.dlEveryFrame'), _t('panel.dlSkipFrame')][Math.max(0, Math.min(2, dlMode))] || _t('common.off');
     }
     const dlStrengthInput = STATE.panel.querySelector('#ctrl-dlstrength');
     const dlStrengthVal = STATE.panel.querySelector('#val-dlstrength');
@@ -3020,11 +3092,11 @@
     const ditherInput = STATE.panel.querySelector('#ctrl-dither');
     const ditherVal = STATE.panel.querySelector('#val-dither');
     if (ditherInput) ditherInput.checked = STATE.params.dither > 0.5;
-    if (ditherVal) ditherVal.textContent = STATE.params.dither > 0.5 ? '开启' : '关闭';
+    if (ditherVal) ditherVal.textContent = STATE.params.dither > 0.5 ? _t('common.on') : _t('common.off');
     const dvInput = STATE.panel.querySelector('#ctrl-dv');
     const dvVal = STATE.panel.querySelector('#val-dv');
     if (dvInput) dvInput.checked = STATE.params.dvMode > 0.5;
-    if (dvVal) dvVal.textContent = STATE.params.dvMode > 0.5 ? '开启' : '关闭';
+    if (dvVal) dvVal.textContent = STATE.params.dvMode > 0.5 ? _t('common.on') : _t('common.off');
     // 强度滑块只在 PQ 管线开着时有意义，关着就整行灰掉（pointer-events:none 由 CSS 给）
     const dvStrengthInput = STATE.panel.querySelector('#ctrl-dvstrength');
     const dvStrengthVal = STATE.panel.querySelector('#val-dvstrength');
@@ -3041,20 +3113,20 @@
     if (dvSourceBtn) {
       const avail = !!(STATE._dvSource && STATE._dvSource.available);
       dvSourceBtn.disabled = !avail;
-      dvSourceBtn.textContent = '切换';
+      dvSourceBtn.textContent = _t('common.switch');
     }
     const abInput = STATE.panel.querySelector('#ctrl-autobright');
     const abVal = STATE.panel.querySelector('#val-autobright');
     if (abInput) abInput.checked = STATE.autoBrightness;
-    if (abVal) abVal.textContent = STATE.autoBrightness ? '开启' : '关闭';
+    if (abVal) abVal.textContent = STATE.autoBrightness ? _t('common.on') : _t('common.off');
     const levelsInput = STATE.panel.querySelector('#ctrl-levels');
     const levelsVal = STATE.panel.querySelector('#val-levels');
     if (levelsInput) levelsInput.checked = STATE.params.dynLevels > 0.5;
-    if (levelsVal) levelsVal.textContent = STATE.params.dynLevels > 0.5 ? '开启' : '关闭';
+    if (levelsVal) levelsVal.textContent = STATE.params.dynLevels > 0.5 ? _t('common.on') : _t('common.off');
     const autoPerfInput = STATE.panel.querySelector('#ctrl-autoperf');
     const autoPerfVal = STATE.panel.querySelector('#val-autoperf');
     if (autoPerfInput) autoPerfInput.checked = STATE.params.autoPerf > 0.5;
-    if (autoPerfVal) autoPerfVal.textContent = STATE.params.autoPerf > 0.5 ? '开启' : '关闭';
+    if (autoPerfVal) autoPerfVal.textContent = STATE.params.autoPerf > 0.5 ? _t('common.on') : _t('common.off');
   }
 
   // 保证 canvas 挂在当前视频容器上，WebGL 上下文失效时重建，然后按当前参数重算尺寸
@@ -3173,7 +3245,7 @@
       sendResponse({
         enabled: STATE.enabled,
         params: STATE.params,
-        resolution: STATE.canvas ? STATE.canvas.width + '×' + STATE.canvas.height : '等待视频加载',
+        resolution: STATE.canvas ? STATE.canvas.width + '×' + STATE.canvas.height : _t('common.waitingVideo'),
         isVideoPage: isVideoPage(),
         hasVideo: !!STATE.video,
         dl: {
@@ -3216,6 +3288,42 @@
     return true;
   });
 
+  // ============ 界面语言切换响应 ============
+  function refreshI18nUI() {
+    const api = _i18n();
+    if (STATE.panel && api && typeof api.applyDom === 'function') {
+      api.applyDom(STATE.panel);
+    }
+    syncPanelFromParams();
+    if (STATE.panel) {
+      const toggleBtn = STATE.panel.querySelector('.panel-toggle');
+      if (toggleBtn) toggleBtn.title = STATE._panelCollapsed ? _t('panel.expand') : _t('panel.collapse');
+      const pickerBtn = STATE.panel.querySelector('#color-picker-btn');
+      if (pickerBtn) {
+        pickerBtn.textContent = STATE.colorPickerActive ? _t('panel.pickerBtnActive') : _t('panel.pickerBtn');
+      }
+      const hexEl = STATE.panel.querySelector('#color-hex');
+      if (hexEl && !STATE.danmakuColor) hexEl.textContent = _t('panel.colorOriginal');
+    }
+    const floatBtn = document.querySelector('.floating-picker-btn');
+    if (floatBtn) floatBtn.title = _t('panel.pickerFloatTitle');
+    if (STATE._pickerHintEl) STATE._pickerHintEl.textContent = _t('panel.pickerHint');
+    syncOptionsOverlayText();
+    if (typeof STATE._updateRenderInfo === 'function') STATE._updateRenderInfo();
+  }
+
+  try {
+    const i18nBoot = _i18n();
+    if (i18nBoot) {
+      if (typeof i18nBoot.onChange === 'function') {
+        i18nBoot.onChange(refreshI18nUI);
+      }
+      if (typeof i18nBoot.init === 'function') {
+        Promise.resolve(i18nBoot.init()).then(refreshI18nUI).catch(() => {});
+      }
+    }
+  } catch (e) { /* ignore */ }
+
   // ============ 启动 ============
   loadParams();
 
@@ -3235,10 +3343,15 @@
       STATE.video = null;
       STATE._injectRetries = 0;
       STATE._injectWarned = false;
+      if (STATE._langPillsUnsub) {
+        try { STATE._langPillsUnsub(); } catch (e) {}
+        STATE._langPillsUnsub = null;
+      }
       if (STATE.panel) {
         STATE.panel.remove();
         STATE.panel = null;
       }
+      STATE._updateRenderInfo = null;
       if (injectTimer) clearTimeout(injectTimer);
       // 只在视频页注入
       if (isVideoPage()) {

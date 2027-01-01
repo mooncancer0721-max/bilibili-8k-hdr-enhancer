@@ -3,12 +3,21 @@
  * 作者：斧乃木余接
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  const I18N = globalThis.XI18N;
+  const _t = (key, params) => (I18N && typeof I18N.t === 'function' ? I18N.t(key, params) : key);
+
   // 版本号始终以 manifest 为唯一来源，避免页面徽标停留在旧版本
   try {
     const verEl = document.querySelector('.ver');
     if (verEl && chrome.runtime && chrome.runtime.getManifest) verEl.textContent = 'v' + chrome.runtime.getManifest().version;
   } catch (e) {}
+
+  if (I18N && typeof I18N.init === 'function') {
+    await I18N.init();
+    I18N.applyDom(document);
+    I18N.bindLangSelect(document.getElementById('ui-lang'));
+  }
 
   const mainToggle = document.getElementById('main-toggle');
   const renderRes = document.getElementById('render-res');
@@ -16,6 +25,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const dvStatus = document.getElementById('dv-status');
   const dlStatus = document.getElementById('dl-status');
   const dvSwitch = document.getElementById('dv-switch');
+  const hint = document.getElementById('hintline');
+  let activePreset = 'dolby';
 
   // 安全发送消息（自动检查lastError）
   function sendMessage(msg, callback) {
@@ -33,14 +44,26 @@ document.addEventListener('DOMContentLoaded', () => {
   function setRes(text) {
     if (!renderRes) return;
     renderRes.textContent = text;
-    renderRes.classList.toggle('msg', String(text).length > 6);
+    renderRes.classList.toggle('msg', String(text).length > 6 && !/^\d+×\d+$/.test(String(text)));
+  }
+
+  // 预设说明：安全 DOM API 渲染，避免 innerHTML
+  function renderHint(preset) {
+    if (!hint) return;
+    const titleKey = preset === 'extreme' ? 'preset.extreme8k' : ('preset.' + preset);
+    const descKey = 'preset.desc.' + preset;
+    while (hint.firstChild) hint.removeChild(hint.firstChild);
+    const b = document.createElement('b');
+    b.textContent = _t(titleKey);
+    hint.appendChild(b);
+    hint.appendChild(document.createTextNode(' · ' + _t(descKey)));
   }
 
   // 获取当前状态
   function refreshStatus() {
     sendMessage({ action: 'getStatus' }, (response) => {
       if (!response || response.error) {
-        setRes('请打开B站视频页');
+        setRes(_t('popup.openBiliPage'));
         sourceRes.textContent = '--';
         syncLive();
         return;
@@ -49,14 +72,17 @@ document.addEventListener('DOMContentLoaded', () => {
       syncLive();
       renderDlStatus(response.dl);
       if (response.isVideoPage === false) {
-        setRes('请打开B站视频页');
+        setRes(_t('popup.openBiliPage'));
         sourceRes.textContent = '--';
       } else if (response.hasVideo === false) {
-        setRes('等待视频加载…');
-        sourceRes.textContent = response.params ? response.params.renderScale + 'x 超分' : '--';
+        setRes(_t('popup.waitingVideoLoading'));
+        sourceRes.textContent = response.params ? _t('popup.scaleUpscale', { scale: response.params.renderScale }) : '--';
       } else {
-        setRes(response.resolution || '等待视频加载');
-        sourceRes.textContent = response.params ? response.params.renderScale + 'x 超分' : '--';
+        const resStr = response.resolution && /\d+×\d+/.test(response.resolution)
+          ? response.resolution
+          : _t('common.waitingVideo');
+        setRes(resStr);
+        sourceRes.textContent = response.params ? _t('popup.scaleUpscale', { scale: response.params.renderScale }) : '--';
       }
     });
   }
@@ -70,21 +96,26 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (!dl.supported) {
-      dlStatus.textContent = '显卡不支持';
+      dlStatus.textContent = _t('popup.dlUnsupported');
       dlStatus.style.color = '#747775';
       return;
     }
     if (!dl.ready) {
-      dlStatus.textContent = '权重未加载';
+      dlStatus.textContent = _t('popup.dlNotReady');
       dlStatus.style.color = '#b06000';
       return;
     }
     if (!dl.mode) {
-      dlStatus.textContent = '可用 · 未开启';
+      dlStatus.textContent = _t('popup.dlIdle');
       dlStatus.style.color = '#747775';
       return;
     }
-    const modeText = dl.mode === 2 ? '隔帧' : '每帧';
+    if (dl.suspended) {
+      dlStatus.textContent = _t('popup.dlSuspended');
+      dlStatus.style.color = '#b06000';
+      return;
+    }
+    const modeText = dl.mode === 2 ? _t('popup.dlSkipFrame') : _t('popup.dlEveryFrame');
     const res = dl.resolution ? ' · ' + dl.resolution : '';
     dlStatus.textContent = modeText + res;
     dlStatus.style.color = '#0b57d0';
@@ -97,20 +128,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!liveEl) return;
     const on = mainToggle.checked;
     liveEl.classList.toggle('off', !on);
-    if (liveText) liveText.textContent = on ? '增强中' : '已关闭';
+    if (liveText) liveText.textContent = on ? _t('popup.liveOn') : _t('popup.liveOff');
   }
-
-  // 预设说明：卡片里只留名字，选中后下面一行提示
-  const PRESET_DESC = {
-    repair: ['修复', '去块降噪 + 去色带，低码率片源首选'],
-    ai: ['AI 超分', '本地卷积网络逐帧补细节，需要 WebGL2 浮点纹理'],
-    hdr: ['HDR', '杜比风格色调映射 + 动态曝光'],
-    dolby: ['杜比视界', '真 PQ（ST.2084）管线，逐场景算峰值，SDR 片源也能用'],
-    cinema: ['影院', '电影感 HDR 色调，暗部更沉'],
-    balanced: ['均衡', '画质与性能平衡，日常挂机档'],
-    extreme: ['极致 8K', '4 倍超分 + 全增强，需要高性能显卡'],
-    off: ['关闭', '完全旁路，输出原始画质']
-  };
 
   // 总开关
   const openOptions = document.getElementById('open-options');
@@ -141,24 +160,27 @@ document.addEventListener('DOMContentLoaded', () => {
     sendMessage({ action: 'dvStatus' }, (res) => {
       if (!res) {
         dvStatus.textContent = '--';
-        if (dvSwitch) dvSwitch.disabled = true;
+        if (dvSwitch) {
+          dvSwitch.disabled = true;
+          dvSwitch.textContent = _t('common.switch');
+        }
         return;
       }
       if (res.active) {
-        dvStatus.textContent = '已启用';
+        dvStatus.textContent = _t('popup.dvActive');
         dvStatus.style.color = '#146c2e';
       } else if (res.available) {
-        dvStatus.textContent = '有杜比视界版本';
+        dvStatus.textContent = _t('popup.dvAvailable');
         dvStatus.style.color = '#b06000';
       } else {
-        dvStatus.textContent = '无此片源';
+        dvStatus.textContent = _t('popup.dvNone');
         dvStatus.style.color = '#747775';
       }
       if (dvSwitch) {
         // 浏览器解不了 HEVC 时切过去只会黑屏，按钮直接禁掉
         const usable = !!res.available && !res.active && res.canDecodeHevc !== false;
         dvSwitch.disabled = !usable;
-        dvSwitch.textContent = res.active ? '已启用' : '切换';
+        dvSwitch.textContent = res.active ? _t('popup.dvActive') : _t('common.switch');
       }
     });
   }
@@ -167,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (dvSwitch) {
     dvSwitch.addEventListener('click', () => {
       dvSwitch.disabled = true;
-      dvSwitch.textContent = '切换中…';
+      dvSwitch.textContent = _t('popup.dvSwitching');
       sendMessage({ action: 'dvSwitch' }, () => {
         // 切换要 2.6 秒后才知道成没成功，等一会儿再刷新
         setTimeout(refreshDvStatus, 3000);
@@ -180,16 +202,25 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.preset-card').forEach(btn => {
     btn.addEventListener('click', () => {
       const preset = btn.dataset.preset;
+      activePreset = preset;
       sendMessage({ action: 'applyPreset', preset: preset }, () => {
         setTimeout(refreshStatus, 300);
       });
       // 选中态 + 下方说明
       document.querySelectorAll('.preset-card').forEach(b => b.classList.toggle('active', b === btn));
-      const desc = PRESET_DESC[preset];
-      const hint = document.getElementById('hintline');
-      if (desc && hint) hint.innerHTML = '<b>' + desc[0] + '</b> · ' + desc[1];
+      renderHint(preset);
     });
   });
+
+  if (I18N && typeof I18N.onChange === 'function') {
+    I18N.onChange(() => {
+      I18N.applyDom(document);
+      renderHint(activePreset);
+      syncLive();
+      refreshStatus();
+      refreshDvStatus();
+    });
+  }
 
   // Google Material ink ripple (respects prefers-reduced-motion)
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -212,6 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 初始刷新
+  renderHint(activePreset);
   refreshStatus();
   refreshDvStatus();
   syncLive();

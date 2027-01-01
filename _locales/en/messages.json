@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Bilibili 8K HDR Enhancer",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Real-time WebGL shader video enhancement for Bilibili: AI-grade sharpening, color & contrast boost, true Dolby Vision PQ (ST.2084) pipeline with per-scene dynamic metadata, and local CNN per-frame super-resolution & denoising up to 8K render resolution. Author: 斧乃木余接",
+    "description": "Extension description"
+  },
+  "actionTitle": {
+    "message": "Bilibili 8K HDR Enhancer",
+    "description": "Browser action tooltip title"
+  }
+}

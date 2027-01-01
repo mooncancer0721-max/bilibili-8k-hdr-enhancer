@@ -13,6 +13,7 @@ const assert = require('assert');
 const pluginDir = process.argv[2]
   ? path.resolve(process.argv[2])
   : path.resolve(__dirname, '..');
+const i18nCode = fs.readFileSync(path.join(pluginDir, 'i18n.js'), 'utf8');
 const code = fs.readFileSync(path.join(pluginDir, 'content.js'), 'utf8');
 
 let passed = 0;
@@ -135,6 +136,7 @@ function makeEnv(seed) {
 }
 
 function run(env) {
+  vm.runInContext(i18nCode, env.sandbox);
   vm.runInContext(code, env.sandbox);
   return env;
 }
@@ -670,16 +672,20 @@ const VERSION = 7;
     });
   }
 
-  // ---------- 版本号四处一致（manifest / 弹窗徽标 / CHANGELOG / README） ----------
+  // ---------- 版本号五处一致（manifest / 弹窗徽标 / 设置页 / CHANGELOG / README） ----------
   {
     const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, 'manifest.json'), 'utf8').replace(/^\uFEFF/, ''));
     const popup = fs.readFileSync(path.join(pluginDir, 'popup.html'), 'utf8');
+    const optionsHtml = fs.readFileSync(path.join(pluginDir, 'options.html'), 'utf8');
     const changelog = fs.readFileSync(path.join(pluginDir, 'CHANGELOG.md'), 'utf8');
-    check('manifest / 弹窗徽标 / CHANGELOG 的版本号是同一个', () => {
+    const readme = fs.readFileSync(path.join(pluginDir, 'README.md'), 'utf8');
+    check('manifest / 弹窗徽标 / 设置页 / CHANGELOG / README 的版本号是同一个', () => {
       const v = manifest.version;
       assert.ok(/^\d+\.\d+\.\d+$/.test(v), 'manifest.version 格式不对: ' + v);
       assert.ok(popup.indexOf('v' + v) >= 0, '弹窗徽标里还写着旧版本号（应为 v' + v + '）');
+      assert.ok(optionsHtml.indexOf('v' + v) >= 0, '设置页徽标里还写着旧版本号（应为 v' + v + '）');
       assert.ok(changelog.indexOf('## v' + v) >= 0, 'CHANGELOG 里没有 v' + v + ' 条目');
+      assert.ok(readme.indexOf('v' + v) >= 0, 'README 里没有 v' + v);
     });
     check('manifest 声明的 dl 脚本文件都在磁盘上', () => {
       const js = (manifest.content_scripts || []).reduce((a, c) => a.concat(c.js || []), []);
@@ -711,10 +717,17 @@ const VERSION = 7;
     });
 
     check('面板会把挂起状态说成「暂停（性能不足）」', () => {
-      assert.ok(/暂停（性能不足）/.test(code), '面板没有挂起文案');
-      const i = code.indexOf('暂停（性能不足）');
+      const i = code.indexOf('panel.dlSuspended');
+      assert.ok(i > 0, 'content.js 未引用 panel.dlSuspended');
       const seg = code.slice(Math.max(0, i - 400), i + 100);
       assert.ok(/_dlSuspended/.test(seg), '文案没跟挂起状态挂钩');
+      const i18nBox = { module: { exports: {} } };
+      i18nBox.globalThis = i18nBox;
+      vm.runInNewContext(i18nCode, i18nBox);
+      const dicts = i18nBox.XI18N.DICTS;
+      assert.strictEqual(dicts['zh-CN']['panel.dlSuspended'], '暂停（性能不足）');
+      assert.ok(dicts['en']['panel.dlSuspended'] && dicts['en']['panel.dlSuspended'].trim().length > 0);
+      assert.ok(dicts['ja']['panel.dlSuspended'] && dicts['ja']['panel.dlSuspended'].trim().length > 0);
     });
 
     check('补上了 chrome.storage.onChanged，别处改参数能立刻生效', () => {

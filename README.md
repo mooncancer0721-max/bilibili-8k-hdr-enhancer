@@ -6,13 +6,13 @@
 
 **WebGL2 两遍渲染 · 4×4 小数相位 Lanczos · 真 ST.2084 杜比视界 PQ · 本地卷积残差超分降噪**
 
-[![Release v2.0.2](https://img.shields.io/badge/Release-v2.0.2-1A73E8.svg?logo=github)](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.0.2)
+[![Release v2.1.0](https://img.shields.io/badge/Release-v2.1.0-1A73E8.svg?logo=github)](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.1.0)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-EA4335.svg)](LICENSE)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4.svg?logo=googlechrome&logoColor=white)
 ![Tech: WebGL2 + PyTorch](https://img.shields.io/badge/Stack-WebGL2%20%7C%20FP16%20CNN-FBBC05.svg)
-![Tests: 110 Passed](https://img.shields.io/badge/Tests-110%20Passed-34A853.svg)
+![Tests: Passing](https://img.shields.io/badge/Tests-Unit%20%7C%20DL%20%7C%20i18n-34A853.svg)
 
-[快速安装](#安装方法) · [渲染管线](#架构与渲染管线) · [图标与界面](#google-material-design-3-界面与图标) · [核心功能](#核心功能详解) · [深度学习超分](#深度学习逐帧超分降噪) · [仓库结构](#仓库结构) · [开发与测试](#运行测试与本地打包) · [常见问题](#常见问题faq) · [许可协议](#许可协议mitnc-11)
+[快速安装](#安装方法) · [多语言](#language--语言--言語) · [渲染管线](#架构与渲染管线) · [图标与界面](#google-material-design-3-界面与图标) · [核心功能](#核心功能详解) · [深度学习超分](#深度学习逐帧超分降噪) · [仓库结构](#仓库结构) · [开发与测试](#运行测试与本地打包) · [常见问题](#常见问题faq) · [许可协议](#许可协议mitnc-11)
 
 </div>
 
@@ -21,6 +21,15 @@
 ## 简介
 
 **B站8K HDR画质增强器** 是一款基于 **WebGL / WebGL2 着色器** 的 B 站视频实时画质增强 Chrome 扩展（作者：**斧乃木余接**）。它采用「**源分辨率修复 → 可选本地卷积残差超分 → 放大与 HDR/PQ 调色**」多遍管线，在不增加任何网络流量、不依赖 WebGPU 或外部推理框架的前提下，直接在你的本地 GPU 上修复低码率压缩块效应、噪点与暗部色带。
+
+## Language / 语言 / 言語
+
+扩展界面支持 **简体中文 (`zh-CN`)**、**English (`en`)**、**日本語 (`ja`)** 即时切换（默认跟随浏览器语言，设置仅写入 `chrome.storage.local` 的 `uiLang` 键）：
+
+- **弹窗 (`popup.html`)**：状态行内置语言下拉框（跟随浏览器 / 简体中文 / English / 日本語）。
+- **设置页 (`options.html`)**：顶部搜索栏旁提供语言下拉框，切换后全部标签、说明、导航与状态栏实时更新。
+- **视频浮层面板 (`content.js`)**：面板内提供紧凑分段胶囊按钮 `中 / EN / 日`，不触发拖拽，跨标签页同步生效。
+- **扩展元数据 (`_locales/`)**：`manifest.json` 使用 `default_locale: "zh_CN"` 与 `__MSG_*__`，在 Chrome 扩展页和工具栏自动显示对应语言名称与简介。
 
 ### 为什么选择它？
 
@@ -32,7 +41,7 @@
 | **HDR / 杜比视界** | 简单的 gamma / 饱和度拉高 | **真 SMPTE ST.2084 PQ 管线** + **逐场景直方图峰值元数据** + qn 126 片源探测 |
 | **AI 超分降噪** | 依赖重型 WebGPU 或云端上传 | 内置 **4 层 3×3 fp16 卷积网络（3.3 KB）**，片元着色器本地分块推理，**零联网** |
 | **性能与省电** | 暂停仍空转 GPU，掉帧无保护 | **rVFC 帧去重** + **暂停跳过管线** + **自适应降档** + 不支持时无感降级 |
-| **开源与透明度** | 闭源或仅截图宣传 | 源码公开，采用 [`MITNC-1.1`](LICENSE) 协议，附 **110 项测试 + 真 Chromium Shader E2E 数值证明** |
+| **开源与透明度** | 闭源或仅截图宣传 | 源码公开，采用 [`MITNC-1.1`](LICENSE) 协议，附 **单元测试 + i18n 契约测试 + 真 Chromium Shader E2E 数值证明** |
 
 ---
 
@@ -67,13 +76,13 @@ UI 已全面升级为 **Google Material Design 3 浅色毛玻璃**风格（`#F0F
 
 ### 方式一：下载开箱即用版本（推荐）
 
-1. 前往 **[GitHub Releases（v2.0.2）](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.0.2)** 下载压缩包（`B.8K-HDR.-v2.0.2.zip`）。
+1. 前往 **[GitHub Releases（v2.1.0）](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.1.0)** 下载压缩包（`B.8K-HDR.-v2.1.0.zip`）。
 2. 解压至任意固定文件夹（确保根目录直接包含 `manifest.json`）。
 3. 打开 Chrome 访问 `chrome://extensions/`，开启右上角 **「开发者模式」**。
 4. 点击 **「加载已解压的扩展程序」**，选择解压后的文件夹。
 5. 打开任意 B 站视频页面，通过弹窗或右下角控制面板选择预设即可生效。
 
-> **提示**：GitHub Release 附件名会自动过滤中文字符显示为 `B.8K-HDR.-v2.0.2.zip`，包内文件完整无损。
+> **提示**：GitHub Release 附件名会自动过滤中文字符显示为 `B.8K-HDR.-v2.1.0.zip`，包内文件完整无损。
 
 ### 方式二：从源码克隆与本地打包
 
@@ -82,7 +91,7 @@ UI 已全面升级为 **Google Material Design 3 浅色毛玻璃**风格（`#F0F
 git clone https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer.git
 cd bilibili-8k-hdr-enhancer
 
-# 2. 打包生成 dist/B站8K-HDR画质增强器-v2.0.2.zip（自动校验 manifest 无 BOM 且排除测试与训练集）
+# 2. 打包生成 dist/B站8K-HDR画质增强器-v2.1.0.zip（自动校验 manifest 无 BOM 且排除测试与训练集）
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```
 
@@ -161,7 +170,9 @@ node tests/dl-gpu-test.js   # GPU 着色器与 CPU 逐通道对齐
 
 ```text
 .
-├── manifest.json                  # MV3 清单（v2.0.2，无 UTF-8 BOM）
+├── manifest.json                  # MV3 清单（v2.1.0，无 UTF-8 BOM，default_locale: zh_CN）
+├── i18n.js                        # 共享多语言词典与 DOM/存储同步（zh-CN / en / ja）
+├── _locales/                      # Chrome 扩展名称与简介多语言清单（zh_CN / en / ja）
 ├── background.js                  # 后台服务与弹窗/标签页消息转发
 ├── content.js / content.css       # WebGL 渲染核心与 Google M3 浮层控制面板
 ├── popup.html / .css / .js        # 360px Google M3 浅色毛玻璃弹窗
@@ -174,8 +185,9 @@ node tests/dl-gpu-test.js   # GPU 着色器与 CPU 逐通道对齐
 │   ├── train/                     # PyTorch 训练与导出脚本（不进发布包）
 │   └── tests/fixture.json         # PyTorch 与 JS 数值对齐样本
 ├── tests/
-│   ├── unit-test.js               # 77 项逻辑与回归测试
-│   ├── dl-test.js                 # 33 项深度学习管线测试
+│   ├── unit-test.js               # 逻辑与回归测试
+│   ├── dl-test.js                 # 深度学习管线测试
+│   ├── i18n-test.js               # 多语言契约、词典一致性与清单校验测试
 │   ├── shader-test.js             # 真实 Chromium 着色器与像素测试
 │   └── dl-gpu-test.js             # GPU 卷积推理数学对齐测试
 ├── icons/                         # 无边框四色折角 8K 图标（SVG + 16/48/128 PNG）
@@ -191,15 +203,16 @@ node tests/dl-gpu-test.js   # GPU 着色器与 CPU 逐通道对齐
 ## 运行测试与本地打包
 
 ```powershell
-# 逻辑与深度学习单元测试（共 110 项）
+# 逻辑、深度学习与多语言单元测试
 node tests/unit-test.js
 node tests/dl-test.js
+node tests/i18n-test.js
 
 # 真实 Chromium 着色器与 GPU 对齐测试
 node tests/shader-test.js
 node tests/dl-gpu-test.js
 
-# 打包发布 ZIP（输出 dist/B站8K-HDR画质增强器-v2.0.2.zip）
+# 打包发布 ZIP（输出 dist/B站8K-HDR画质增强器-v2.1.0.zip）
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```
 
@@ -241,6 +254,7 @@ B 站为单页应用（SPA），切页后通常需要 1–2 秒完成重新挂�
 
 ## 近期更新日志（Changelog）
 
+- **`v2.1.0`**：新增简体中文 / English / 日本語三语界面实时切换（`i18n.js` + `_locales/`），并修复悬浮面板预设按钮绑定。
 - **`v2.0.2`**：UI 全面升级为 Google Material Design 3 浅色毛玻璃 + 无边框四色折角 `8K` 新图标。
 - **`v2.0.1`**：移除 `manifest.json` UTF-8 BOM 与历史字幕残留，补全 `toggle / dvStatus / dvSwitch` 消息转发。
 - **`v2.0.0`**：版本号满十进位，恢复署名「斧乃木余接」。

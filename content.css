@@ -1,4 +1,4 @@
-/* B站8K HDR画质增强器 - 控制面板样式 v2.0.2
+/* B站8K HDR画质增强器 - 控制面板样式 v2.1.0
    Google Material Design 3 (#0B57D0 / #F0F4F9 / #C2E7FF) + ChromeOS 浅色毛玻璃 */
 
 .bilibili-8k-hdr-canvas {
@@ -565,4 +565,62 @@
   overflow: hidden;
   text-overflow: ellipsis;
   flex-shrink: 1;
+}
+
+/* ---------- 面板内语言切换胶囊 ---------- */
+.bilibili-8k-hdr-panel .control-row.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bilibili-8k-hdr-panel .control-row.lang-row > label {
+  margin-bottom: 0;
+  flex: 0 0 auto;
+  font-size: 11.4px;
+  color: #444746;
+}
+
+.bilibili-8k-hdr-panel .xi18n-lang-pills.panel-lang-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(233, 238, 246, 0.90);
+  border: 1px solid rgba(116, 119, 117, 0.22);
+}
+
+.bilibili-8k-hdr-panel .xi18n-lang-pills.panel-lang-pills .xi18n-lang-pill {
+  min-width: 28px;
+  height: 20px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #444746;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bilibili-8k-hdr-panel .xi18n-lang-pills.panel-lang-pills .xi18n-lang-pill:hover {
+  color: #0b57d0;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.bilibili-8k-hdr-panel .xi18n-lang-pills.panel-lang-pills .xi18n-lang-pill.active {
+  background: #0b57d0;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(11, 87, 208, 0.30);
+}
+
+.bilibili-8k-hdr-panel .xi18n-lang-pills.panel-lang-pills .xi18n-lang-pill:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 1px;
 }

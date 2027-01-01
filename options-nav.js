@@ -10,15 +10,19 @@
   const subEl = document.getElementById('page-sub');
   const navItems = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
 
-  const META = {
-    'sec-preset': ['预设', '点一下就把整套参数换成该风格，之后还可以在下面微调。'],
-    'sec-picture': ['画面', '主 pass 里的解析式增强：锐化、色彩与色调曲线。'],
-    'sec-repair': ['修复与降噪', '修复 pass：去块、时域降噪、保边。低码率片源主要靠这一组。'],
-    'sec-hdr': ['HDR 与杜比视界', 'PQ 管线把 SDR 亮度重映射到 ST.2084，并逐场景跟峰值。'],
-    'sec-ai': ['AI 超分降噪', '本地卷积网络逐帧补细节并压噪点，需要 WebGL2 浮点纹理。'],
-    'sec-perf': ['性能', '帧率不够时先降内部渲染倍率，再考虑关掉修复 pass。'],
-    'sec-help': ['使用提示', '常见问题与使用建议。']
+  const I18N = globalThis.XI18N;
+  const _t = (key, params) => (I18N && typeof I18N.t === 'function' ? I18N.t(key, params) : key);
+
+  const META_KEYS = {
+    'sec-preset': ['options.meta.preset.title', 'options.meta.preset.sub'],
+    'sec-picture': ['options.meta.picture.title', 'options.meta.picture.sub'],
+    'sec-repair': ['options.meta.repair.title', 'options.meta.repair.sub'],
+    'sec-hdr': ['options.meta.hdr.title', 'options.meta.hdr.sub'],
+    'sec-ai': ['options.meta.ai.title', 'options.meta.ai.sub'],
+    'sec-perf': ['options.meta.perf.title', 'options.meta.perf.sub'],
+    'sec-help': ['options.meta.help.title', 'options.meta.help.sub']
   };
+  let activeId = 'sec-preset';
 
   function cards() {
     return Array.prototype.slice.call(document.querySelectorAll('.content .card'));
@@ -30,14 +34,26 @@
   }
 
   function setActive(id) {
+    activeId = id;
     navItems.forEach(function (n) {
       n.classList.toggle('active', n.dataset.target === id);
     });
-    const meta = META[id];
-    if (meta && titleEl && subEl) {
-      titleEl.textContent = meta[0];
-      subEl.textContent = meta[1];
+    const keys = META_KEYS[id];
+    if (keys && titleEl && subEl) {
+      titleEl.textContent = _t(keys[0]);
+      subEl.textContent = _t(keys[1]);
     }
+  }
+
+  if (I18N && typeof I18N.onChange === 'function') {
+    I18N.onChange(function () {
+      setActive(activeId);
+    });
+  }
+  if (I18N && typeof I18N.init === 'function') {
+    Promise.resolve(I18N.init()).then(function () {
+      setActive(activeId);
+    }).catch(function () {});
   }
 
   navItems.forEach(function (btn) {

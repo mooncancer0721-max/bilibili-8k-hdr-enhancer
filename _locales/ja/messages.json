@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Bilibili 8K HDR 画質エンハンサー",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "WebGL シェーダーによる Bilibili 動画のリアルタイム画質強化：シャープネス・色彩・コントラスト向上、シーン別動的メタデータ対応の Dolby Vision PQ（ST.2084）パイプライン、ローカル CNN によるフレーム単位の超解像・ノイズ低減（最大 8K 描画対応）。作者：斧乃木余接",
+    "description": "Extension description"
+  },
+  "actionTitle": {
+    "message": "Bilibili 8K HDR 画質エンハンサー",
+    "description": "Browser action tooltip title"
+  }
+}
