@@ -118,8 +118,8 @@ function placeholdersOf(str) {
   check('1. Exports LANGS, DICTS, t, resolveLang, getLang, setLang, init, onChange, applyDom', () => {
     assert.ok(I18N && typeof I18N === 'object', 'globalThis.XI18N missing');
     assert.strictEqual(I18N, modExports, 'CommonJS export should match globalThis.XI18N');
-    assert.deepStrictEqual(Array.from(I18N.LANGS), ['zh-CN', 'en', 'ja']);
-    assert.deepStrictEqual(Array.from(I18N.SETTING_VALUES), ['auto', 'zh-CN', 'en', 'ja']);
+    assert.deepStrictEqual(Array.from(I18N.LANGS), ['zh-CN', 'zh-TW', 'en', 'ja']);
+    assert.deepStrictEqual(Array.from(I18N.SETTING_VALUES), ['auto', 'zh-CN', 'zh-TW', 'en', 'ja']);
     assert.strictEqual(I18N.STORAGE_KEY, 'uiLang');
     ['DICTS', 't', 'resolveLang', 'getLang', 'getSetting', 'setLang', 'init', 'onChange', 'applyDom', 'detectBrowserLang', 'syncLangSelect', 'bindLangSelect', 'buildLangPills'].forEach((k) => {
       assert.ok(k in I18N, 'missing export: ' + k);
@@ -168,11 +168,14 @@ function placeholdersOf(str) {
   });
 
   // 5. resolveLang() / detectBrowserLang() mapping
-  check('5. resolveLang() mapping for zh-CN, zh-TW, ja-JP, en-US, fr-FR, and headless empty', () => {
+  check('5. resolveLang() mapping for zh-CN, zh-SG, zh-TW, zh-HK, zh-Hant, ja-JP, en-US, fr-FR, and headless empty', () => {
     assert.strictEqual(loadFreshXI18N().api.resolveLang('auto'), 'zh-CN');
     assert.strictEqual(loadFreshXI18N({ uiLanguage: '' }).api.resolveLang('auto'), 'zh-CN');
     assert.strictEqual(loadFreshXI18N({ uiLanguage: 'zh-CN' }).api.resolveLang('auto'), 'zh-CN');
-    assert.strictEqual(loadFreshXI18N({ uiLanguage: 'zh-TW' }).api.resolveLang('auto'), 'zh-CN');
+    assert.strictEqual(loadFreshXI18N({ uiLanguage: 'zh-SG' }).api.resolveLang('auto'), 'zh-CN');
+    assert.strictEqual(loadFreshXI18N({ uiLanguage: 'zh-TW' }).api.resolveLang('auto'), 'zh-TW');
+    assert.strictEqual(loadFreshXI18N({ uiLanguage: 'zh-HK' }).api.resolveLang('auto'), 'zh-TW');
+    assert.strictEqual(loadFreshXI18N({ uiLanguage: 'zh-Hant' }).api.resolveLang('auto'), 'zh-TW');
     assert.strictEqual(loadFreshXI18N({ uiLanguage: 'ja-JP' }).api.resolveLang('auto'), 'ja');
     assert.strictEqual(loadFreshXI18N({ uiLanguage: 'en-US' }).api.resolveLang('auto'), 'en');
     assert.strictEqual(loadFreshXI18N({ uiLanguage: 'fr-FR' }).api.resolveLang('auto'), 'en');
@@ -280,10 +283,10 @@ function placeholdersOf(str) {
     assert.strictEqual(ariaEl.attrs['aria-label'], env.api.DICTS.ja['lang.label']);
   });
 
-  // 8. _locales/{zh_CN,en,ja}/messages.json parity and manifest coverage
-  check('8. _locales/{zh_CN,en,ja}/messages.json valid, matching keys, cover manifest __MSG_*__', () => {
+  // 8. _locales/{zh_CN,zh_TW,en,ja}/messages.json parity and manifest coverage
+  check('8. _locales/{zh_CN,zh_TW,en,ja}/messages.json valid, matching keys, cover manifest __MSG_*__', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, 'manifest.json'), 'utf8'));
-    const locales = ['zh_CN', 'en', 'ja'];
+    const locales = ['zh_CN', 'zh_TW', 'en', 'ja'];
     const loaded = {};
     locales.forEach((loc) => {
       const p = path.join(pluginDir, '_locales', loc, 'messages.json');

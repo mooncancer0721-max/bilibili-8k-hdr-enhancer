@@ -1,5 +1,11 @@
 # 更新日志
 
+## v2.1.1 — 新增繁體中文（`zh-TW`）界面语言支持
+
+- **四语界面实时切换（`zh-CN` / `zh-TW` / `en` / `ja`）**：`i18n.js` 新增完整 `zh-TW` 词典（OpenCC `s2twp` 转换 + 台湾常用 UI 术语润色，零 `.innerHTML`），`detectBrowserLang()` 自动将 `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant` 识别为 `zh-TW`。
+- **扩展清单与切换器**：新增 `_locales/zh_TW/messages.json`；弹窗/设置页下拉选择器新增「繁體中文」，页内悬浮控制面板语言胶囊升级为 `简 / 繁 / EN / 日`。
+- 更新 `tests/i18n-test.js` 覆盖四语一致性与繁简自动识别；manifest、popup、options、README、CHANGELOG 同步为 `2.1.1`。
+
 ## v2.1.0 — 简体中文 / English / 日本語 三语界面切换
 
 - **新增共享国际化模块 (`i18n.js`)**：提供 `zh-CN`、`en`、`ja` 三语词典与 `globalThis.XI18N` 接口（纯 IIFE、零 `.innerHTML`），支持 `auto`（跟随浏览器）、`zh-CN`、`en`、`ja` 切换；语言偏好仅存储在 `chrome.storage.local` 的 `uiLang` 键中，并通过 `chrome.storage.onChanged` 跨弹窗/设置页/视频页实时同步。

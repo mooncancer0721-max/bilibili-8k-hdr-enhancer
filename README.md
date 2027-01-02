@@ -6,7 +6,7 @@
 
 **WebGL2 两遍渲染 · 4×4 小数相位 Lanczos · 真 ST.2084 杜比视界 PQ · 本地卷积残差超分降噪**
 
-[![Release v2.1.0](https://img.shields.io/badge/Release-v2.1.0-1A73E8.svg?logo=github)](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.1.0)
+[![Release v2.1.1](https://img.shields.io/badge/Release-v2.1.1-1A73E8.svg?logo=github)](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.1.1)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-EA4335.svg)](LICENSE)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4.svg?logo=googlechrome&logoColor=white)
 ![Tech: WebGL2 + PyTorch](https://img.shields.io/badge/Stack-WebGL2%20%7C%20FP16%20CNN-FBBC05.svg)
@@ -24,9 +24,9 @@
 
 ## Language / 语言 / 言語
 
-扩展界面支持 **简体中文 (`zh-CN`)**、**English (`en`)**、**日本語 (`ja`)** 即时切换（默认跟随浏览器语言，设置仅写入 `chrome.storage.local` 的 `uiLang` 键）：
+扩展界面支持 **简体中文 (`zh-CN`)**、**繁體中文 (`zh-TW`)**、**English (`en`)**、**日本語 (`ja`)** 即时切换（默认跟随浏览器语言，设置仅写入 `chrome.storage.local` 的 `uiLang` 键）：
 
-- **弹窗 (`popup.html`)**：状态行内置语言下拉框（跟随浏览器 / 简体中文 / English / 日本語）。
+- **弹窗 (`popup.html`)**：状态行内置语言下拉框（跟随浏览器 / 简体中文 / 繁體中文 / English / 日本語）。
 - **设置页 (`options.html`)**：顶部搜索栏旁提供语言下拉框，切换后全部标签、说明、导航与状态栏实时更新。
 - **视频浮层面板 (`content.js`)**：面板内提供紧凑分段胶囊按钮 `中 / EN / 日`，不触发拖拽，跨标签页同步生效。
 - **扩展元数据 (`_locales/`)**：`manifest.json` 使用 `default_locale: "zh_CN"` 与 `__MSG_*__`，在 Chrome 扩展页和工具栏自动显示对应语言名称与简介。
@@ -76,13 +76,13 @@ UI 已全面升级为 **Google Material Design 3 浅色毛玻璃**风格（`#F0F
 
 ### 方式一：下载开箱即用版本（推荐）
 
-1. 前往 **[GitHub Releases（v2.1.0）](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.1.0)** 下载压缩包（`B.8K-HDR.-v2.1.0.zip`）。
+1. 前往 **[GitHub Releases（v2.1.1）](https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer/releases/tag/v2.1.1)** 下载压缩包（`B.8K-HDR.-v2.1.1.zip`）。
 2. 解压至任意固定文件夹（确保根目录直接包含 `manifest.json`）。
 3. 打开 Chrome 访问 `chrome://extensions/`，开启右上角 **「开发者模式」**。
 4. 点击 **「加载已解压的扩展程序」**，选择解压后的文件夹。
 5. 打开任意 B 站视频页面，通过弹窗或右下角控制面板选择预设即可生效。
 
-> **提示**：GitHub Release 附件名会自动过滤中文字符显示为 `B.8K-HDR.-v2.1.0.zip`，包内文件完整无损。
+> **提示**：GitHub Release 附件名会自动过滤中文字符显示为 `B.8K-HDR.-v2.1.1.zip`，包内文件完整无损。
 
 ### 方式二：从源码克隆与本地打包
 
@@ -91,7 +91,7 @@ UI 已全面升级为 **Google Material Design 3 浅色毛玻璃**风格（`#F0F
 git clone https://github.com/mooncancer0721-max/bilibili-8k-hdr-enhancer.git
 cd bilibili-8k-hdr-enhancer
 
-# 2. 打包生成 dist/B站8K-HDR画质增强器-v2.1.0.zip（自动校验 manifest 无 BOM 且排除测试与训练集）
+# 2. 打包生成 dist/B站8K-HDR画质增强器-v2.1.1.zip（自动校验 manifest 无 BOM 且排除测试与训练集）
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```
 
@@ -170,7 +170,7 @@ node tests/dl-gpu-test.js   # GPU 着色器与 CPU 逐通道对齐
 
 ```text
 .
-├── manifest.json                  # MV3 清单（v2.1.0，无 UTF-8 BOM，default_locale: zh_CN）
+├── manifest.json                  # MV3 清单（v2.1.1，无 UTF-8 BOM，default_locale: zh_CN）
 ├── i18n.js                        # 共享多语言词典与 DOM/存储同步（zh-CN / en / ja）
 ├── _locales/                      # Chrome 扩展名称与简介多语言清单（zh_CN / en / ja）
 ├── background.js                  # 后台服务与弹窗/标签页消息转发
@@ -212,7 +212,7 @@ node tests/i18n-test.js
 node tests/shader-test.js
 node tests/dl-gpu-test.js
 
-# 打包发布 ZIP（输出 dist/B站8K-HDR画质增强器-v2.1.0.zip）
+# 打包发布 ZIP（输出 dist/B站8K-HDR画质增强器-v2.1.1.zip）
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```
 
@@ -254,6 +254,7 @@ B 站为单页应用（SPA），切页后通常需要 1–2 秒完成重新挂�
 
 ## 近期更新日志（Changelog）
 
+- **`v2.1.1`**：新增繁體中文（`zh-TW`）界面支持与 `_locales/zh_TW/messages.json`（自动识别 `zh-TW`/`zh-HK`/`zh-MO`/`zh-Hant`），悬浮面板语言胶囊升级为 `简 / 繁 / EN / 日`。
 - **`v2.1.0`**：新增简体中文 / English / 日本語三语界面实时切换（`i18n.js` + `_locales/`），并修复悬浮面板预设按钮绑定。
 - **`v2.0.2`**：UI 全面升级为 Google Material Design 3 浅色毛玻璃 + 无边框四色折角 `8K` 新图标。
 - **`v2.0.1`**：移除 `manifest.json` UTF-8 BOM 与历史字幕残留，补全 `toggle / dvStatus / dvSwitch` 消息转发。

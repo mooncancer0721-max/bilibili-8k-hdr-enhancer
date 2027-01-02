@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "B站8K HDR畫質增強器",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "基於WebGL著色器的B站影片實時畫質增強：AI級銳化、色彩增強、對比度提升，內建杜比視界 PQ（ST.2084）管線與逐場景動態後設資料，新增深度學習逐幀超分降噪（卷積網路 · 本地推理），支援最高8K渲染解析度。作者：斧乃木餘接",
+    "description": "Extension description"
+  },
+  "actionTitle": {
+    "message": "B站8K HDR畫質增強器",
+    "description": "Browser action tooltip title"
+  }
+}
