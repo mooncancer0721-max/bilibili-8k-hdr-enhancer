@@ -25,7 +25,7 @@ async function ensureInjected(tabId) {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tabId, allFrames: true },
-        files: ['dl/srnet.js', 'dl/dl-pass.js', 'content.js']
+        files: ['i18n.js', 'dl/srnet.js', 'dl/dl-pass.js', 'content.js']
       });
       // content.js 自己也有幂等守卫，重复注入会直接 return，
       // 所以这里多插一次样式最多是同样的规则多一份，不会出问题
